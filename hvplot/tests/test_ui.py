@@ -452,6 +452,24 @@ def test_max_rows_sample():
     assert not ui._data.equals(df.head(MAX_ROWS))
 
 
+@pytest.mark.usefixtures('disable_param_warnings_as_exceptions')
+@pytest.mark.parametrize('as_dataset', [False, True])
+def test_max_rows_xarray(monkeypatch, as_dataset):
+    monkeypatch.setattr('hvplot.ui.MAX_ROWS', 4)
+    data = xr.DataArray(
+        np.arange(45).reshape(9, 5),
+        coords={'northing': np.arange(9) * 10, 'easting': np.arange(5)},
+        dims=('northing', 'easting'),
+        name='elevation',
+    )
+    ui = hvplot.explorer(data.to_dataset() if as_dataset else data, x='easting', y='northing')
+
+    preview = ui.hvplot().data['elevation']
+    xr.testing.assert_identical(preview, data.isel(northing=slice(None, None, 3)))
+    assert ui._alert.visible
+    xr.testing.assert_identical(ui._data, data)
+
+
 def test_explorer_geo_no_import_error_when_false(ds_air_temperature, block_import):
     block_import('geoviews')
     da = ds_air_temperature['air'].isel(time=0)

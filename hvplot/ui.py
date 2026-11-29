@@ -700,27 +700,35 @@ class hvPlotExplorer(Viewer):
 
         kwargs['min_height'] = 400
         df = self._data
+        nrows = len(df)
         show_alert = False
-        if len(df) > MAX_ROWS and not (
+        if nrows > MAX_ROWS and not (
             self.kind in KINDS['stats'] or kwargs.get('rasterize') or kwargs.get('datashade')
         ):
+            if is_xarray(df):
+                dim = df.dims[0]
+                stride = (nrows + MAX_ROWS - 1) // MAX_ROWS
+                df = df.isel({dim: slice(None, None, stride)})
+                method = f'Selected every {stride} positions along {dim!r}'
+            else:
+                if self.kind == 'line':
+                    df = df.head(MAX_ROWS)
+                    method = f'Selected the first {MAX_ROWS} rows'
+                else:
+                    df = df.sample(n=MAX_ROWS)
+                    method = 'Randomly sampled'
+                self._data = df
             warn_message = (
-                f'plotted {MAX_ROWS} rows out of {len(df)} rows to avoid performance issues; '
+                f'{method} and plotted {len(df)} rows out of {nrows} rows '
+                'to avoid performance issues; '
                 'use rasterize=True or datashade=True to visualize more.'
             )
-            if self.kind == 'line':
-                warn_message = f'Selected the first {MAX_ROWS} rows and {warn_message}'
-                df = df.head(MAX_ROWS)
-            else:
-                warn_message = f'Randomly sampled and {warn_message}'
-                df = df.sample(n=MAX_ROWS)
             self._alert.param.update(object=warn_message, visible=True)
             param.main.param.warning(warn_message)
             show_alert = True
-        self._data = df
         self._layout.loading = True
         try:
-            self._hvplot = _hvPlot(self._data)(
+            self._hvplot = _hvPlot(df)(
                 kind=self.kind, x=self.x, y=y, by=self.by, groupby=self.groupby, **kwargs
             )
             if opts_kwargs:
