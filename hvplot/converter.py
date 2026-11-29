@@ -3392,9 +3392,13 @@ class HoloViewsConverter:
         levels = self.kwds.get('levels', 5)
         if isinstance(levels, int):
             cur_opts['color_levels'] = levels
-        return contours(qmesh, filled=filled, levels=levels).apply(
-            self._set_backends_opts, cur_opts=cur_opts, compat_opts=compat_opts
-        )
+        contoured = contours(qmesh, filled=filled, levels=levels)
+        if 'color' not in cur_opts and contoured.vdims:
+            # Explicitly encode the contour levels with the colormap. Without
+            # this, HoloViews < 1.23 draws all the Matplotlib contour lines
+            # with a single color from the color cycle (see #1668).
+            cur_opts['color'] = contoured.vdims[0].name
+        return contoured.apply(self._set_backends_opts, cur_opts=cur_opts, compat_opts=compat_opts)
 
     def contourf(self, x=None, y=None, z=None, data=None):
         """Filled contour plot."""

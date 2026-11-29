@@ -60,3 +60,29 @@ def test_colorbar_false(ds, hvplot_xarray, backend):
     opts = Store.lookup_options(backend, plot, 'plot').kwargs
     assert opts['colorbar'] is False
     assert opts['show_legend'] is True
+
+
+@backends
+def test_color_mapped_to_z_by_default(ds, hvplot_xarray, backend):
+    # https://github.com/holoviz/hvplot/issues/1668
+    plot = ds.hvplot.contour(z='v1')
+    opts = Store.lookup_options(backend, plot, 'style').kwargs
+    assert opts['color'] == 'v1'
+
+
+@pytest.mark.parametrize('backend', ['matplotlib'], indirect=True)
+def test_color_mapped_to_z_matplotlib_render(ds, hvplot_xarray, backend):
+    # https://github.com/holoviz/hvplot/issues/1668
+    import holoviews as hv
+
+    plot = ds.hvplot.contour(z='v1', levels=[2, 5, 8], cmap='viridis')
+    fig = hv.render(plot, backend='matplotlib')
+    edgecolors = np.concatenate([c.get_edgecolor() for c in fig.axes[0].collections])
+    assert len(np.unique(edgecolors, axis=0)) == 3
+
+
+@backends
+def test_color_explicit_not_overridden(ds, hvplot_xarray, backend):
+    plot = ds.hvplot.contour(z='v1', color='red')
+    opts = Store.lookup_options(backend, plot, 'style').kwargs
+    assert opts['color'] == 'red'
