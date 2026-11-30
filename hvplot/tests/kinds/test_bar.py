@@ -35,6 +35,27 @@ def test_y_list(df, hvplot_pandas):
     assert plot.vdims == ['value']
 
 
+@pytest.mark.parametrize('y', [['y'], ['y', 'y2']])
+def test_y_list_hover_cols(df, hvplot_pandas, y):
+    plot = df.assign(label=['a', 'b', 'c']).hvplot.bar(x='cat', y=y, hover_cols=['label'])
+    assert plot.kdims == ['cat', 'Variable']
+    assert plot.vdims == ['value', 'label']
+    assert list(plot.dimension_values('label')) == ['a', 'b', 'c'] * len(y)
+
+
+def test_y_list_hover_cols_index(df, hvplot_pandas):
+    indexed = df.assign(label=['a', 'b', 'c']).set_index('label')
+    plot = indexed.hvplot.bar(x='cat', y=['y', 'y2'], hover_cols=['label'])
+    assert plot.vdims == ['value', 'label']
+    assert list(plot.dimension_values('label')) == ['a', 'b', 'c'] * 2
+
+
+def test_y_list_hover_cols_x(df, hvplot_pandas):
+    plot = df.hvplot.bar(x='cat', y=['y', 'y2'], hover_cols=['cat'])
+    assert plot.kdims == ['cat', 'Variable']
+    assert plot.vdims == ['value']
+
+
 @pandas_and_dask
 @pytest.mark.lib_render_xfail(
     'dask',

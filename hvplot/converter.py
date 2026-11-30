@@ -2734,21 +2734,28 @@ class HoloViewsConverter:
 
         cur_opts, compat_opts = self._get_compat_opts(element.name, labelled=labelled)
 
-        id_vars = [x]
+        # Hover columns are carried through the melt as id_vars, so that each
+        # melted row keeps the hover values of the row it comes from.
+        hover_cols = [
+            c
+            for c in self.hover_cols
+            if isinstance(c, str) and c in self.variables and c != x and c not in y
+        ]
+        id_vars = [x, *hover_cols]
         if any(v in self.indexes for v in id_vars):
             # Calling reset_index() is required since id_vars from melt
             # only accepts column names, not index names.
             data = data.reset_index()
-        data = data[[*y, x]]
+        data = data[[*y, *id_vars]]
 
         if check_library(data, 'dask'):
             from dask.dataframe import melt
         else:
             melt = pd.melt
 
-        df = melt(data, id_vars=[x], var_name=self.group_label, value_name=self.value_label)
+        df = melt(data, id_vars=id_vars, var_name=self.group_label, value_name=self.value_label)
         kdims = [x, self.group_label]
-        vdims = [self.value_label, *self.hover_cols]
+        vdims = [self.value_label, *hover_cols]
         if self.subplots:
             obj = Dataset(df, kdims, vdims).to(element, x).layout()
         else:
