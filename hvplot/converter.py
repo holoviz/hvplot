@@ -191,10 +191,11 @@ class HoloViewsConverter:
         Has no effect on Pandas or other non-xarray data structures.
     use_index : bool, default=True
         Whether to use the data's index for the x-axis by default.
-    value_label : str, default='value'
-        Sets a custom label for the values when the data is reshaped from wide to long
-        format (e.g., when plotting multiple columns).
-        This label is typically used for the y-axis, colorbar, or in hover tooltips.
+    value_label : str, optional
+        Sets a custom label for values, typically used for the y-axis, colorbar, or
+        hover tooltips. Wide line, step, scatter, area, and error bar charts use the
+        original column labels by default. When data is reshaped from wide to long
+        format, the default label is 'value'.
 
     Geographic Options
     ------------------
@@ -872,7 +873,7 @@ class HoloViewsConverter:
         by=None,
         use_index=True,
         group_label=None,
-        value_label='value',
+        value_label=_Undefined,
         backlog=1000,
         persist=False,
         use_dask=False,
@@ -954,7 +955,8 @@ class HoloViewsConverter:
         # Process data and related options
         self._redim = fields
         self.use_index = use_index
-        self.value_label = value_label
+        self._explicit_value_label = value_label is not _Undefined
+        self.value_label = value_label if self._explicit_value_label else 'value'
         self.label = label
         self._process_data(
             kind,
@@ -970,7 +972,7 @@ class HoloViewsConverter:
             backlog,
             label,
             group_label,
-            value_label,
+            self.value_label,
             hover_cols,
             attr_labels,
             transforms,
@@ -2672,7 +2674,8 @@ class HoloViewsConverter:
 
         charts = []
         for c in y:
-            ydim = hv.Dimension(c, label=self.value_label)
+            # HoloViews links axes by dimension label, so keep the column name by default.
+            ydim = hv.Dimension(c, label=self.value_label) if self._explicit_value_label else c
             kdims, vdims = self._get_dimensions([x], [ydim])
             chart = element(data, kdims, vdims)
             chart = relabel_redim(chart, self._relabel, self._redim)

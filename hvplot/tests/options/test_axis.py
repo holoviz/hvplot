@@ -6,6 +6,7 @@ import xarray as xr
 from bokeh.models import (
     FixedTicker,
     NumeralTickFormatter,
+    Plot,
     PrintfTickFormatter,
     SingleIntervalTicker,
 )
@@ -478,6 +479,27 @@ def test_shared_axes_scatter_subplots(grouped_df, shared_axes, axiswise):
     rendered = hv.renderer('bokeh').get_plot(plots)
     x_ranges = rendered.traverse(lambda p: p.state.x_range, [hv.plotting.bokeh.ElementPlot])
     assert (x_ranges[0].end == x_ranges[1].end) == shared_axes
+
+
+@pytest.mark.parametrize(
+    ('other_columns', 'value_label', 'shared_y'),
+    [
+        (['c', 'd'], None, False),
+        (['a', 'b'], None, True),
+        (['c', 'd'], 'Measurement', True),
+        (['c', 'd'], 'value', True),
+    ],
+)
+def test_wide_charts_share_axes_by_dimension(other_columns, value_label, shared_y):
+    df = pd.DataFrame({'x': [0, 1], 'a': [1, 2], 'b': [3, 4], 'c': [10, 20], 'd': [30, 40]})
+    opts = {} if value_label is None else {'value_label': value_label}
+    first = df.hvplot.line(x='x', y=['a', 'b'], **opts)
+    second = df.hvplot.line(x='x', y=other_columns, **opts)
+    rendered = hv.render((first + second).cols(1), backend='bokeh')
+    first_plot, second_plot = rendered.select({'type': Plot})
+
+    assert first_plot.x_range is second_plot.x_range
+    assert (first_plot.y_range is second_plot.y_range) == shared_y
 
 
 def test_invert(df, backend):
