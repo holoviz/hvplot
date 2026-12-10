@@ -144,6 +144,26 @@ def test_cmap_matplotlib_colormap(hvplot_xarray):
     assert Store.lookup_options('bokeh', plot, 'style').kwargs['cmap'] is cmap
 
 
+def test_cmap_from_holoviews_defaults_image(hvplot_xarray, backend):
+    hv.opts.defaults(hv.opts.Image(cmap='viridis'), backend=backend)
+    da = xr.DataArray(np.arange(25, dtype=float).reshape(5, 5))
+    plot = da.hvplot.image()
+    assert Store.lookup_options(backend, plot, 'style').kwargs['cmap'] == 'viridis'
+
+
+def test_cmap_from_holoviews_defaults_overridden(hvplot_xarray, backend):
+    hv.opts.defaults(hv.opts.Image(cmap='viridis'), backend=backend)
+    da = xr.DataArray(np.arange(25, dtype=float).reshape(5, 5))
+    plot = da.hvplot.image(cmap='fire')
+    assert Store.lookup_options(backend, plot, 'style').kwargs['cmap'] == 'fire'
+
+
+def test_cmap_from_holoviews_defaults_scatter(df, backend):
+    hv.opts.defaults(hv.opts.Scatter(cmap='viridis'), backend=backend)
+    plot = df.hvplot.scatter('x', 'y', c='number')
+    assert Store.lookup_options(backend, plot, 'style').kwargs['cmap'] == 'viridis'
+
+
 @pytest.mark.parametrize('kind', ['scatter', 'line', 'bar'])
 @pytest.mark.parametrize('color', ['red', '#ff5733'])
 def test_color_constant(df, backend, kind, color):
