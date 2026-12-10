@@ -97,6 +97,26 @@ from .utilities import hvplot_extension
 renderer = hv.renderer('bokeh')
 
 
+_BUILTIN_HV_CMAPS = {
+    ('bokeh', 'Donut'): 'Category20',
+    ('bokeh', 'Sankey'): 'Category20',
+    ('bokeh', 'Violin'): 'Category10',
+    ('matplotlib', 'Surface'): 'fire',
+}
+
+
+def _get_custom_store_cmap(options, backend, elname):
+    """Return user-configured default ``cmap`` for ``elname``, if customized."""
+    if elname not in options:
+        return None
+    style = options[elname].groups['style'].kwargs
+    if 'cmap' not in style:
+        return None
+    cmap = style['cmap']
+    default_cmap = _BUILTIN_HV_CMAPS.get((backend, elname), 'kbc_r')
+    return None if isinstance(cmap, str) and cmap == default_cmap else cmap
+
+
 class StreamingCallable(Callable):
     """
     StreamingCallable is a DynamicMap callback wrapper which keeps
@@ -1845,6 +1865,9 @@ class HoloViewsConverter:
         style_opts = {
             k: v for k, v in style.items() if not isinstance(v, Cycle) and k not in cmap_opts
         }
+        default_cmap = _get_custom_store_cmap(options, self._backend_compat, elname)
+        if default_cmap is not None:
+            style_opts['cmap'] = default_cmap
         style_opts.update(**{k: v for k, v in kwds.items() if k in valid_opts})
 
         # Color
@@ -1877,7 +1900,7 @@ class HoloViewsConverter:
 
             if color_dim is not None and 'c' in self._kind_options.get(kind, []):
                 if self.data[color_dim].dtype.kind in 'OSU':
-                    cmap = cmap or self._default_cmaps['categorical']
+                    cmap = cmap or style_opts.get('cmap') or self._default_cmaps['categorical']
                 else:
                     plot_opts['colorbar'] = plot_opts.get('colorbar', True)
 
