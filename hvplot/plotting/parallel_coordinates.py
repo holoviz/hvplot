@@ -51,6 +51,30 @@ def parallel_coordinates(
     See Also
     --------
     pandas.plotting.parallel_coordinates : matplotlib version of this routine
+
+    Examples
+    --------
+    Basic parallel coordinates plot
+
+    This example shows how to create a simple parallel coordinates plot from a dataframe
+    with 4 features and a categorical column.
+
+    .. code-block:: python
+
+        import hvplot
+        import numpy as np
+        import pandas as pd
+
+        np.random.seed(42)
+        df = pd.DataFrame({
+            'feature_1': np.random.rand(10) * 20,
+            'feature_2': np.random.rand(10) * 10,
+            'feature_3': np.random.randint(0, 100, 10),
+            'feature_4': np.random.normal(0, 1, 10),
+            'class': np.random.choice(['A', 'B', 'C'], 10)
+        })
+
+        hvplot.plotting.parallel_coordinates(df, class_column='class')
     """
     # Transform the dataframe to be used in Vega-Lite
     if cols is not None:

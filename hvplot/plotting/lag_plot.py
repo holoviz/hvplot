@@ -28,6 +28,27 @@ def lag_plot(data, lag=1, **kwds):
     -------
     obj : HoloViews object
         The HoloViews representation of the plot.
+
+    Examples
+    --------
+    Simple lag plot
+
+    Lag plots are most commonly used to look for patterns in time series data. This
+    example shows a lag plot constructed from a time series. The lag plot suggests that
+    the time series exhibits positive autocorrelation at a lag of 1 (the default
+    setting).
+
+    .. code-block:: python
+
+        import hvplot.pandas  # noqa
+        import numpy as np
+        import pandas as pd
+
+        np.random.seed(42)
+        series = pd.Series(np.cumsum(np.random.randn(100)))
+
+        series.hvplot.line(title="Time series", frame_width=300) +\
+        hvplot.plotting.lag_plot(series, title="Lag plot", frame_width=300)
     """
     if lag != int(lag) or int(lag) <= 0:
         raise ValueError('lag must be a positive integer')
