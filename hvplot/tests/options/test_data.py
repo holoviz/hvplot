@@ -371,6 +371,22 @@ def test_col_layout(cat_df):
     assert (grid_plot.rows, grid_plot.cols) == (1, 3)
 
 
+def test_row_and_col_with_by_sparse_cells():
+    df = pd.DataFrame(
+        {
+            'date': pd.to_datetime(['2023-05-18', '2024-06-01', '2024-07-21']),
+            'type': ['B', 'B', 'B'],
+            'value': [4, 8, 8],
+            'date_year': [2023, 2024, 2024],
+            'date_month': [5, 6, 7],
+        }
+    )
+    plot = df.hvplot.scatter(x='date', y='value', by='type', row='date_year', col='date_month')
+    assert isinstance(plot, GridSpace)
+    fig = hv.render(plot, backend='bokeh')
+    assert fig is not None
+
+
 def test_subplots(cat_df):
     plot = cat_df.hvplot.scatter('x', 'y', by='category', subplots=True)
     assert isinstance(plot, NdLayout)
