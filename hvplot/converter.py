@@ -2062,10 +2062,11 @@ class HoloViewsConverter:
             dataset = redim_(dataset, **self._redim)
 
             if groups:
-                datasets = dataset.groupby(groups, dynamic=self.dynamic)
+                dynamic = self.dynamic and not self.grid
+                datasets = dataset.groupby(groups, dynamic=dynamic)
                 if len(zs) > 1:
                     dimensions = [Dimension(self.group_label, values=zs), *datasets.kdims]
-                    if self.dynamic:
+                    if dynamic:
 
                         def z_wrapper(**kwargs):
                             z = kwargs.pop(self.group_label)
