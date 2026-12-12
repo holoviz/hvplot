@@ -317,6 +317,21 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.plot.html
         - Seaborn: https://seaborn.pydata.org/generated/seaborn.lineplot.html
         - Wiki: https://en.wikipedia.org/wiki/Line_chart
+
+        Examples
+        --------
+        Basic line plot
+
+        This example shows how to create a simple line plot.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"x": [0, 1, 2, 3], "y": [0, 1, 4, 9]})
+
+            df.hvplot.line(x="x", y="y")
         """
         return self(x, y, kind='line', **kwds)
 
@@ -381,6 +396,19 @@ class hvPlotTabular(hvPlotBase):
           (use `draw_style='step'`)
         - Plotly: https://plotly.com/python/line-charts/ (See the Interpolation Section)
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.step.html
+
+        Examples
+        --------
+        Basic step plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"y": [0, 1, 4, 2]})
+
+            df.hvplot.step()
         """
         return self(x, y, kind='step', where=where, **kwds)
 
@@ -451,6 +479,24 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib:  https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.scatter.html
         - Seaborn: https://seaborn.pydata.org/generated/seaborn.scatterplot.html
         - Wiki: https://en.wikipedia.org/wiki/Scatter_plot
+
+        Examples
+        --------
+        Scatter plots are useful for exploring relationships, distributions, and
+        potential correlations between numeric variables.
+
+        Basic scatter plot
+
+        This example shows how to create a simple scatter plot.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"x": [0, 1, 2, 3], "y": [0, 1, 4, 9]})
+
+            df.hvplot.scatter(x="x", y="y")
         """
         return self(x, y, kind='scatter', **kwds)
 
@@ -506,6 +552,19 @@ class hvPlotTabular(hvPlotBase):
         - Plotly: https://plotly.com/python/filled-area-plots/
         - Matplotlib:  https://matplotlib.org/stable/gallery/lines_bars_and_markers/fill_between_demo.html
         - Wiki: https://en.wikipedia.org/wiki/Area_chart
+
+        Examples
+        --------
+        Simple area plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"x": [0, 1, 2, 3], "y": [0, 1, 4, 9]})
+
+            df.hvplot.area(x="x", y="y")
         """
         if 'alpha' not in kwds and stacked is False:
             kwds['alpha'] = 0.5
@@ -561,6 +620,24 @@ class hvPlotTabular(hvPlotBase):
         - Pandas: https://pandas.pydata.org/docs/user_guide/visualization.html#visualization-errorbars
         - Plotly: https://plotly.com/python/error-bars/
         - Wikipedia: https://en.wikipedia.org/wiki/Error_bar
+
+        Examples
+        --------
+        Basic error bars plot
+
+        Error bars are usually overlaid on another plot using the ``*`` operator. We set
+        ``yerr1`` to a variable. When only ``yerr1`` is set and not ``yerr2``, it is
+        displayed as the symmetric error.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"x": range(1, 4), "y": [1, 3, 2], "yerr": [0.2, 0.8, 0.5]})
+
+            df.hvplot.scatter(x="x", y="y") *\
+            df.hvplot.errorbars(x="x", y="y", yerr1="yerr")
         """
         return self(x, y, kind='errorbars', yerr1=yerr1, yerr2=yerr2, **kwds)
 
@@ -611,6 +688,25 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://www.statology.org/matplotlib-python-candlestick-chart/
         - Plotly: https://plotly.com/python/ohlc-charts/
         - Wikipedia: https://en.wikipedia.org/wiki/Candlestick_chart
+
+        Examples
+        --------
+        This example shows how to create a simple candlestick-style ``ohlc`` plot with a
+        dummy dataset.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({
+                "open": [100, 101, 102],
+                "high": [104, 105, 110],
+                "low": [94, 97, 99],
+                "close": [101, 99, 103],
+            }, index=pd.date_range("2024-01-01", periods=3, freq="1D"))
+
+            df.hvplot.ohlc()
         """
         return self(kind='ohlc', x=x, y=y, **kwds)
 
@@ -678,6 +774,30 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://matplotlib.org/stable/gallery/images_contours_and_fields/image_annotated_heatmap.html
         - Plotly: https://plotly.com/python/heatmaps/
         - Wiki: https://en.wikipedia.org/wiki/Heat_map
+
+        Examples
+        --------
+        Heatmaps are ideal for visualizing values across two dimensions as a color-coded
+        matrix. They are commonly used for temporal data, correlation grids, and density
+        summaries.
+
+        Basic heatmap plot with aggregation
+
+        The ``heatmap`` plot can aggregate the data when provided in long form.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import numpy as np
+            import pandas as pd
+
+            df = pd.DataFrame({
+                "cat1": ["A", "A", "A", "B", "B", "B"],
+                "cat2": ["X", "X", "Y", "Y", "Y", "Y"],
+                "values": [1, 2, 3, 4, 5, 6],
+            })
+
+            df.hvplot.heatmap(x="cat1", y="cat2", C="values", reduce_function=np.mean)
         """
         return self(x, y, kind='heatmap', C=C, colorbar=colorbar, logz=logz, **kwds)
 
@@ -753,6 +873,23 @@ class hvPlotTabular(hvPlotBase):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/HexTiles.html
         - Plotly: https://plotly.com/python/hexbin-mapbox/
         - Wiki: https://think.design/services/data-visualization-data-design/hexbin/
+
+        Examples
+        --------
+        Basic hexbin plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+            import numpy as np
+
+            df = pd.DataFrame({
+                "x": 2 + 2 * np.random.standard_normal(10000),
+                "y": 2 + 2 * np.random.standard_normal(10000),
+            })
+
+            df.hvplot.hexbin(aspect=1)
         """
         return self(
             x,
@@ -838,6 +975,21 @@ class hvPlotTabular(hvPlotBase):
         Notes
         -----
         This function requires ``scipy`` to be installed.
+
+        Examples
+        --------
+        Basic bivariate plot
+
+        .. code-block:: python
+
+            import hvplot.pandas # noqa
+            import numpy as np
+            import pandas as pd
+
+            x, y = np.random.multivariate_normal([0, 0], [[1, 0.8], [0.8, 1]], 1000).T
+            df = pd.DataFrame({"x": x, "y": y})
+
+            df.hvplot.bivariate(data_aspect=1)
         """
         return self(
             x,
@@ -908,6 +1060,25 @@ class hvPlotTabular(hvPlotBase):
         - Pandas: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.bar.html
         - Plotly: https://plotly.com/python/bar-charts/
         - Wiki: https://en.wikipedia.org/wiki/Bar_chart
+
+        Examples
+        --------
+        Simple vertical bar plot
+
+        Bar plots are ideal for comparing quantities across different categories. Here's
+        how to create a basic vertical bar chart.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({
+                'Project' : ['hvPlot', 'HoloViews', 'Panel'],
+                'Downloads': [519000, 852000, 1371000],
+            })
+
+            df.hvplot.bar(x='Project', y='Downloads', title='Project downloads', width=500)
         """
         return self(x, y, kind='bar', stacked=stacked, **kwds)
 
@@ -964,6 +1135,25 @@ class hvPlotTabular(hvPlotBase):
         - Pandas: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.barh.html
         - Plotly: https://plotly.com/python/horizontal-bar-charts/
         - Wiki: https://en.wikipedia.org/wiki/Bar_chart
+
+        Examples
+        --------
+        Simple horizontal bar plot
+
+        Bar plots are ideal for comparing quantities across different categories. Here's
+        how to create a basic horizontal bar chart.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({
+                'Project' : ['hvPlot', 'HoloViews', 'Panel'],
+                'Downloads': [519000, 852000, 1371000],
+            })
+
+            df.hvplot.barh(x='Project', y='Downloads', title='Project downloads', width=500)
         """
         return self(x, y, kind='barh', stacked=stacked, **kwds)
 
@@ -1018,6 +1208,20 @@ class hvPlotTabular(hvPlotBase):
         - Pandas: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.boxplot.html
         - Plotly: https://plotly.com/python/box-plots/
         - Wiki: https://en.wikipedia.org/wiki/Box_plot
+
+        Examples
+        --------
+        Basic box plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import numpy as np
+            import pandas as pd
+
+            df = pd.DataFrame(np.random.randn(25, 4), columns=list('ABCD'))
+
+            df.hvplot.box()
         """
         return self(kind='box', x=None, y=y, by=by, **dict(kwds, hover=False))
 
@@ -1071,6 +1275,20 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.violinplot.html
         - Plotly: https://plotly.com/python/violin/
         - Wiki: https://en.wikipedia.org/wiki/Violin_plot
+
+        Examples
+        --------
+        Basic violin plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import numpy as np
+            import pandas as pd
+
+            df = pd.DataFrame(np.random.randn(25, 3), columns=list('ABC'))
+
+            df.hvplot.violin()
         """
         return self(kind='violin', x=None, y=y, by=by, **dict(kwds, hover=False))
 
@@ -1147,6 +1365,24 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.hist.html
         - Seaborn: https://seaborn.pydata.org/generated/seaborn.histplot.html
         - Wiki: https://en.wikipedia.org/wiki/Histogram
+
+        Examples
+        --------
+        Histograms are used to approximate the distribution of continuous data by
+        dividing the range into bins and counting the number of observations in each
+        bin.
+
+        Basic histogram plot
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import numpy as np
+            import pandas as pd
+
+            df = pd.DataFrame({'values': np.random.normal(loc=0, scale=1, size=1000)})
+
+            df.hvplot.hist()
         """
         return self(
             kind='hist',
@@ -1228,6 +1464,23 @@ class hvPlotTabular(hvPlotBase):
         Notes
         -----
         This function requires ``scipy`` to be installed.
+
+        Examples
+        --------
+        Basic KDE
+
+        This example shows a KDE plot built from a sample of a Weibull distribution
+        using ``kde`` with its default parameters.
+
+        .. code-block:: python
+
+            import hvplot.pandas
+            import numpy as np
+            import pandas as pd
+
+            df = pd.DataFrame({'values': np.random.weibull(5, size=1000)})
+
+            df.hvplot.kde()
         """
         return self(kind='kde', x=None, y=y, by=by, **kwds)
 
@@ -1372,6 +1625,21 @@ class hvPlotTabular(hvPlotBase):
         References
         ----------
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Points.html
+
+        Examples
+        --------
+        Basic points plot
+
+        This example shows how to create a simple points plot.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({"x": [0, 1, 2, 3], "y": [0, 1, 4, 9]})
+
+            df.hvplot.points(x="x", y="y")
         """
         return self(x, y, kind='points', **kwds)
 
@@ -1421,6 +1689,36 @@ class hvPlotTabular(hvPlotBase):
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.quiver.html
         - Plotly: https://plotly.com/python/quiver-plots/
         - Wiki: https://simple.wikipedia.org/wiki/Vector_field
+
+        Examples
+        --------
+        Basic vectorfield plot
+
+        In this example we create a simple DataFrame with 4 columns ``x``, ``y``,
+        ``angle`` and ``mag``. ``x`` and ``y`` represent the pivot point of the
+        vectors/arrows which is by default defined to be in the middle, demonstrated by
+        overlaid points plot. ``angle`` defines the arrow direction expressed in radian.
+        ``mag`` defines how long the arrows should be; the magnitudes are rescaled by
+        default to the minimum distance between individual arrows.
+
+        .. code-block:: python
+
+            import hvplot.pandas
+            import pandas as pd
+            import numpy as np
+
+            df = pd.DataFrame(dict(
+                x=[-1, 0, 1, 0],
+                y=[0, -1, 0, 1],
+                angle=[0, np.pi/2, np.pi, 3*np.pi/2],
+                mag=[2, 4, 6, 8],
+            ))
+
+            df.hvplot.points(x="x", y="y", frame_width=200) *\
+            df.hvplot.vectorfield(
+                x="x", y="y", angle="angle", mag="mag",
+                data_aspect=1, padding=0.4, frame_width=200,
+            ).opts(magnitude="mag")
         """
         return self(x, y, angle=angle, mag=mag, kind='vectorfield', **kwds)
 
@@ -1466,6 +1764,27 @@ class hvPlotTabular(hvPlotBase):
                 hv.help(the_holoviews_object)
 
             to learn more about its parameters and options.
+
+        Examples
+        --------
+        Basic polygons plot
+
+        In this example we display a very simple ``polygons`` plot, from a GeoPandas
+        ``GeoDataFrame`` built from Shapely ``Polygon``s.
+
+        .. code-block:: python
+
+            import geopandas as gpd
+            import hvplot.pandas  # noqa
+            from shapely.geometry import Polygon
+
+            poly1 = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
+            poly2 = Polygon([(1, 1), (2, 1), (2, 2), (1, 2)])
+            poly3 = Polygon([(2, 2), (3, 2), (3, 3), (2, 3)])
+
+            gdf = gpd.GeoDataFrame({'geometry': [poly1, poly2, poly3]})
+
+            gdf.hvplot.polygons()
         """
         return self(x, y, c=c, kind='polygons', **kwds)
 
@@ -1514,6 +1833,27 @@ class hvPlotTabular(hvPlotBase):
         References
         ----------
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Path.html
+
+        Examples
+        --------
+        Basic paths plot from a DataFrame
+
+        A simple set of x/y coordinates is needed to generate a ``paths`` plot. While
+        looking similarly to the output of a ``line`` plot, the object returned is a
+        HoloViews Path Element whose key dimensions are ``'x'`` and ``'y'``, while for a
+        ``line`` plot the returned object is a Curve Element with ``'x'`` as key
+        dimension and ``'y'`` as value dimension. This models the independence between x
+        and y, which is for example appropriate for representing a trajectory like a
+        hurricane track.
+
+        .. code-block:: python
+
+            import hvplot.pandas  # noqa
+            import pandas as pd
+
+            df = pd.DataFrame({'x': [0, 1, 2, 3], 'y': [0, 0.75, 1.25, 1.5]})
+
+            df.hvplot.paths(x='x', y='y', aspect='equal')
         """
         return self(x, y, c=c, kind='paths', **kwds)
 
@@ -1561,6 +1901,32 @@ class hvPlotTabular(hvPlotBase):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Labels.html
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.text.html#matplotlib.pyplot.text
         - Plotly: https://plotly.com/python/text-and-annotations/
+
+        Examples
+        --------
+        Basic points plot with labels
+
+        This example shows how to overlay textual labels (e.g., a city name) on a 2D
+        scatter plot. In order to avoid the labels being overlaid with the markers, the
+        styling option ``text_baseline`` is set to ``'bottom'``, declaring that each
+        label should be displayed above the point location.
+
+        .. code-block:: python
+
+            import hvplot.pandas
+            import pandas as pd
+
+            df = pd.DataFrame({
+                'city': ['Buenos Aires', 'Brasilia', 'Santiago', 'Bogota', 'Caracas'],
+                'country': ['Argentina', 'Brazil', 'Chile', 'Colombia', 'Venezuela'],
+                'lat': [-34.58, -15.78, -33.45, 4.60, 10.48],
+                'lon': [-58.66, -47.91, -70.66, -74.08, -66.86],
+            })
+
+            df.hvplot.points(x='lon', y='lat') * \
+            df.hvplot.labels(
+                x='lon', y='lat', text='city', text_baseline='bottom', hover=False, padding=0.2,
+            )
         """
         return self(x, y, text=text, kind='labels', **kwds)
 
@@ -1878,6 +2244,26 @@ class hvPlot(hvPlotTabular):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Image.html
         - Matplotlib: https://matplotlib.org/stable/tutorials/introductory/images.html
         - Plotly: https://plotly.com/python/imshow/
+
+        Examples
+        --------
+        Basic image plot
+
+        ``colorbar`` is True by default.
+
+        .. code-block:: python
+
+            import hvplot.xarray  # noqa
+            import numpy as np
+            import xarray as xr
+
+            x = np.linspace(0, 10, 100)
+            y = np.linspace(0, 5, 50)
+            X, Y = np.meshgrid(x, y)
+            data = np.exp(np.sin(X) * np.cos(Y) * 3)
+            ds = xr.Dataset({"value": (["y", "x"], data)}, coords={"y": y, "x": x})
+
+            ds.hvplot.image()
         """
         return self(x, y, z=z, kind='image', colorbar=colorbar, **kwds)
 
@@ -1931,6 +2317,39 @@ class hvPlot(hvPlotTabular):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/RGB.html
         - Matplotlib: https://matplotlib.org/stable/tutorials/introductory/images.html
         - Plotly: https://plotly.com/python/imshow/
+
+        Examples
+        --------
+        Basic RGB plot
+
+        This example demonstrates how to create a simple RGB image using synthetic data.
+        Three 2D arrays representing the red, green, and blue color channels are stacked
+        into a 3D ``xarray.DataArray`` and visualized using the ``rgb`` method. This
+        ``DataArray`` is tailored to the default configuration of the ``rgb`` method:
+        ``band`` as the first coordinate, ``y`` the second, and ``x`` the third. Set
+        these keywords appropriately if your data is not structured this way.
+
+        .. code-block:: python
+
+            import numpy as np
+            import xarray as xr
+            import hvplot.xarray
+
+            colors = np.array([
+                [255,   0,   0],   # Red
+                [  0, 255,   0],   # Green
+                [  0,   0, 255],   # Blue
+            ], dtype=np.uint8)
+            rgb_array = np.repeat(colors[:, np.newaxis, :], 2, axis=1)
+            rgb_array = np.transpose(rgb_array, (2, 0, 1))
+            da = xr.DataArray(
+                rgb_array,
+                dims=("band", "y", "x"),
+                coords={"band": ["R", "G", "B"], "y": np.arange(3), "x": np.arange(2)},
+            )
+            print(da.coords)
+
+            da.hvplot.rgb(aspect=1)
         """
         if bands is not None:
             kwds['bands'] = bands
@@ -1984,6 +2403,29 @@ class hvPlot(hvPlotTabular):
         References
         ----------
         - HoloViews: https://holoviews.org/reference/elements/bokeh/QuadMesh.html
+
+        Examples
+        --------
+        Basic quadmesh plot
+
+        We generate a dummy dataset with an irregular grid. ``colorbar`` is True by
+        default.
+
+        .. code-block:: python
+
+            import hvplot.xarray  # noqa
+            import numpy as np
+            import xarray as xr
+
+            np.random.seed(42)
+            # Irregular grid
+            x = np.sort(np.random.uniform(0, 10, size=40))
+            y = np.sort(np.random.uniform(0, 5, size=30))
+            X, Y = np.meshgrid(x, y)
+            data = np.sin(X) * np.cos(Y) * 3
+            ds = xr.Dataset({"value": (["y", "x"], data)}, coords={"y": y, "x": x})
+
+            ds.hvplot.quadmesh(x='x', y='y', cmap='viridis')
         """
         return self(x, y, z=z, kind='quadmesh', colorbar=colorbar, **kwds)
 
@@ -2038,6 +2480,23 @@ class hvPlot(hvPlotTabular):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Contours.html
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.contour.html
         - Plotly: https://plotly.com/python/contour-plots/
+
+        Examples
+        --------
+        Basic contour lines
+
+        .. code-block:: python
+
+            import hvplot.xarray  # noqa
+            import numpy as np
+            import xarray as xr
+
+            x = y = np.linspace(-10, 10, 200)
+            X, Y = np.meshgrid(x, y)
+            Z = 10 * np.exp(-(X**2 + Y**2) / 20)
+            ds = xr.DataArray(Z, coords=[("y", y), ("x", x)], name="z").to_dataset()
+
+            ds.hvplot.contour(x="x", y="y", z="z", levels=10, cmap="viridis")
         """
         return self(x, y, z=z, kind='contour', colorbar=colorbar, levels=levels, logz=logz, **kwds)
 
@@ -2095,6 +2554,26 @@ class hvPlot(hvPlotTabular):
         - HoloViews: https://holoviews.org/reference/elements/bokeh/Contours.html
         - Matplotlib: https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.contour.html
         - Plotly: https://plotly.com/python/contour-plots/
+
+        Examples
+        --------
+        Basic filled contours
+
+        ``contourf`` fills the regions between contour lines with color, great for
+        heatmap-like interpretation.
+
+        .. code-block:: python
+
+            import hvplot.xarray  # noqa
+            import numpy as np
+            import xarray as xr
+
+            x = y = np.linspace(-10, 10, 200)
+            X, Y = np.meshgrid(x, y)
+            Z = 10 * np.exp(-(X**2 + Y**2) / 20)
+            ds = xr.DataArray(Z, coords=[("y", y), ("x", x)], name="z").to_dataset()
+
+            ds.hvplot.contourf(x="x", y="y", z="z", levels=10, cmap="viridis")
         """
         return self(
             x, y, z=z, kind='contourf', colorbar=colorbar, levels=levels, logz=logz, **kwds

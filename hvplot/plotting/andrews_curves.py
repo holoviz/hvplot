@@ -56,6 +56,31 @@ def andrews_curves(
     See Also
     --------
     pandas.plotting.parallel_coordinates : matplotlib version of this routine
+
+    Examples
+    --------
+    Basic Andrews curves plot
+
+    This example shows how to create a simple Andrews curves plot from a dataframe with
+    4 features and a categorical column.
+
+    .. code-block:: python
+
+        import hvplot
+        import numpy as np
+        import pandas as pd
+
+        np.random.seed(42)
+        n_samples = 50
+        df = pd.DataFrame({
+            'feature_1': np.random.normal(0, 1, n_samples),
+            'feature_2': np.random.normal(5, 2, n_samples),
+            'feature_3': np.random.normal(-2, 1, n_samples),
+            'feature_4': np.random.normal(3, 1.5, n_samples),
+            'class': np.random.choice(['A', 'B', 'C'], size=n_samples)  # target class for coloring
+        })
+
+        hvplot.plotting.andrews_curves(df, class_column='class')
     """
     t = np.linspace(-np.pi, np.pi, samples)
     vals = data.drop(class_column, axis=1).values.T

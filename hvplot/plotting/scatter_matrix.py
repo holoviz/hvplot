@@ -94,6 +94,30 @@ def scatter_matrix(
     See Also
     --------
         :func:`pandas.plotting.scatter_matrix` : Equivalent pandas function.
+
+    Examples
+    --------
+    Basic scatter matrix plot
+
+    This example shows how to create a simple scatter matrix plot from a DataFrame. The
+    plot includes all the columns of the DataFrame.
+
+    Enable the *Box Select* tool and select an area on one of the off-diagonal scatter
+    plots, you will see that a selection is automatically displayed on the other scatter
+    plots, allowing to better explore and understand the dataset. This feature is called
+    linked brushing (read more about it in this HoloViews user guide) and does not
+    require a live Python process, it is purely a front-end functionality. Note that it
+    also works with the *Lasso Select* tool.
+
+    .. code-block:: python
+
+        import hvplot
+        import numpy as np
+        import pandas as pd
+
+        df = pd.DataFrame(np.random.randn(200, 4), columns=['A','B','C','D'])
+
+        hvplot.plotting.scatter_matrix(df)
     """
     data = _hv.Dataset(_convert_col_names_to_str(data))
     supported = list(HoloViewsConverter._kind_mapping)
