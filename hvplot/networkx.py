@@ -235,7 +235,8 @@ def draw(G, pos=None, **kwargs):
     g = _from_networkx(G, pos, **params)
 
     if 'nodelist' in kwargs:
-        g.nodes.data = g.nodes.data.iloc[list(kwargs['nodelist'])]
+        rows = {node: i for i, node in enumerate(n for n in pos if n in G)}
+        g.nodes.data = g.nodes.data.iloc[[rows[node] for node in kwargs['nodelist']]]
 
     if 'edgelist' in kwargs:
         edges = g.array([0, 1])
