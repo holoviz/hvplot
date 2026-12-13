@@ -313,6 +313,11 @@ def draw(G, pos=None, **kwargs):
             g = g.add_dimension(edge_style, len(g.vdims), opts[edge_style], True)
             opts[edge_style] = edge_style
 
+    if 'nodelist' in kwargs:
+        # An edge needs both of its nodes to be drawn
+        drawn = g.nodes.dimension_values('index')
+        g = g.iloc[g.dframe(['start', 'end']).isin(drawn).all(axis=1).to_numpy()]
+
     if opts.get('node_fill_color') in g.nodes.dimensions():
         lims = (kwargs.get('vmin', None), kwargs.get('vmax', None))
         if lims != (None, None):

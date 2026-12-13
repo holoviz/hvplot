@@ -247,6 +247,16 @@ def test_draw_nodelist_converted_ids(hvnx, nodes, index):
     assert plot.nodes.dimension_values('index').tolist() == [index]
 
 
+@pytest.mark.parametrize(('nodelist', 'edges'), [([121, 120], []), ([100, 121], [[100, 121]])])
+def test_draw_nodelist_directed(hvnx, nodelist, edges):
+    import networkx as nx
+
+    graph = nx.DiGraph([(100, 120), (100, 121), (100, 122)])
+    plot = hvnx.draw(graph, nodelist=nodelist, edge_width=[1, 2, 3])
+    hv.render(plot)
+    assert plot.array(['start', 'end']).tolist() == edges
+
+
 def test_draw_edgelist(hvnx, path_graph, pos):
     plot = hvnx.draw(path_graph, pos, edgelist=[(1, 2)])
     assert plot.array(['start', 'end']).tolist() == [[1, 2]]
