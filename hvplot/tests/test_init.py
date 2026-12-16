@@ -53,3 +53,23 @@ def test_module_extensions_patch_once(hvplot_pandas):
     # Patching again (e.g. re-importing in IPython) keeps the registered accessor.
     patch()
     assert vars(pd.DataFrame)['hvplot'] is accessor
+
+
+def test_polars_patch_preserves_selected_backend(monkeypatch):
+    import pytest
+
+    pytest.importorskip('polars')
+    import hvplot.polars
+
+    hvplot.extension('plotly')
+    assert Store.current_backend == 'plotly'
+
+    hvplot.polars.patch()
+    assert Store.current_backend == 'plotly'
+
+    hvplot.polars.patch(extension='matplotlib')
+    assert Store.current_backend == 'matplotlib'
+
+    monkeypatch.setattr(Store, 'current_backend', None)
+    hvplot.polars.patch()
+    assert Store.current_backend == 'bokeh'
