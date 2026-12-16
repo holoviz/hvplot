@@ -1,10 +1,13 @@
 """Adds the `.hvplot` method to pl.DataFrame, pl.LazyFrame and pl.Series."""
 
+from holoviews import Store
+
 from hvplot import _module_extensions, post_patch
 from hvplot.plotting.core import hvPlotTabularPolars
+from hvplot.util import _in_ipython
 
 
-def patch(name='hvplot', extension='bokeh', logo=False):
+def patch(name='hvplot', extension=None, logo=False):
     """Patch the hvPlot plotting API onto polars DataFrame, LazyFrame and Series."""
     try:
         import polars as pl
@@ -18,7 +21,12 @@ def patch(name='hvplot', extension='bokeh', logo=False):
         pl.api.register_lazyframe_namespace(name)(hvPlotTabularPolars)
         _module_extensions.add('hvplot.polars')
 
-    post_patch(extension, logo)
+    if extension is not None:
+        post_patch(extension, logo)
+    elif Store.current_backend is None or (
+        _in_ipython() and Store.current_backend == 'bokeh'
+    ):
+        post_patch('bokeh', logo)
 
 
 def _unpatch(name='hvplot'):
