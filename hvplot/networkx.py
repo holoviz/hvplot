@@ -235,7 +235,8 @@ def draw(G, pos=None, **kwargs):
     g = _from_networkx(G, pos, **params)
 
     if 'nodelist' in kwargs:
-        g.nodes.data = g.nodes.data.iloc[list(kwargs['nodelist'])]
+        rows = {node: i for i, node in enumerate(n for n in pos if n in G)}
+        g.nodes.data = g.nodes.data.iloc[[rows[node] for node in kwargs['nodelist']]]
 
     if 'edgelist' in kwargs:
         edges = g.array([0, 1])
@@ -311,6 +312,11 @@ def draw(G, pos=None, **kwargs):
         if isinstance(opts.get(edge_style), (np.ndarray, list, range)):
             g = g.add_dimension(edge_style, len(g.vdims), opts[edge_style], True)
             opts[edge_style] = edge_style
+
+    if 'nodelist' in kwargs:
+        # An edge needs both of its nodes to be drawn
+        drawn = g.nodes.dimension_values('index')
+        g = g.iloc[g.dframe(['start', 'end']).isin(drawn).all(axis=1).to_numpy()]
 
     if opts.get('node_fill_color') in g.nodes.dimensions():
         lims = (kwargs.get('vmin', None), kwargs.get('vmax', None))
