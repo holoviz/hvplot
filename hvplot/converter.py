@@ -56,7 +56,6 @@ from .backend_transforms import _transfer_opts_cur_backend
 from .util import (
     _HV_GE_1_21_0,
     _HV_VERSION,
-    _PD_GE_2_1_0,
     _convert_col_names_to_str,
     _convert_latlon_to_mercator,
     _convert_limit_to_mercator,
@@ -1423,7 +1422,35 @@ class HoloViewsConverter:
         # update the `_dataset` property (of the hv object its __call__ method
         # returns) with a hv Dataset created from the source data, which
         # is done for optimizating some operations in HoloViews.
-        data = _convert_col_names_to_str(data)
+        if (
+            isinstance(data, pd.DataFrame)
+            and isinstance(data.columns, MultiIndex)
+            and data.index.nlevels == 1
+            and x in (None, 'index')
+            and y is None
+            and by is None
+        ):
+            # Grouping on missing keys would silently drop entire series.
+            if any(-1 in codes for codes in data.columns.codes):
+                raise ValueError('MultiIndex columns with missing labels are not supported.')
+
+            # Reshape before converting column names so both the plot and its
+            # source Dataset see one series per column key, not tuple labels.
+            x = x or (str(data.index.name) if data.index.name is not None else 'index')
+            value = _generate_unique_name(value_label, [x, *data.columns.levels[0]])
+            by = []
+            for i, name in enumerate(data.columns.names):
+                level = str(name) if name is not None else f'{group_label or "Variable"}_{i}'
+                by.append(_generate_unique_name(level, [x, value, *by]))
+            # Unlike legacy stack, melt keeps missing values without adding
+            # series for combinations that are absent from sparse columns.
+            data = data.rename_axis(index=x, columns=by).melt(value_name=value, ignore_index=False)
+            # Categorical groupers can add empty groups for unobserved keys.
+            for level in by:
+                if isinstance(data[level].dtype, pd.CategoricalDtype):
+                    data[level] = data[level].astype(data[level].cat.categories.dtype)
+        else:
+            data = _convert_col_names_to_str(data)
 
         self.source_data = data
 
@@ -1662,24 +1689,6 @@ class HoloViewsConverter:
                 group_label = data.columns.name
             elif not group_label:
                 group_label = 'Variable'
-
-            if (
-                isinstance(data.columns, pd.MultiIndex)
-                and x in (None, 'index')
-                and y is None
-                and not by
-            ):
-                # Broken, see https://github.com/holoviz/hvplot/issues/1364.
-                # Dask reset_index doesn't accept a level, so this would need to
-                # be adapted for Dask.
-                stack_kwargs = {'future_stack': True} if _PD_GE_2_1_0 else {}
-                self.data = (
-                    data.stack(**stack_kwargs)
-                    .reset_index(1)
-                    .rename(columns={'level_1': group_label})
-                )
-                by = group_label
-                x = 'index'
 
             # Determine valid indexes
             if isinstance(self.data, pd.DataFrame):

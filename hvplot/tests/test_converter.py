@@ -321,16 +321,46 @@ def test_time_df_as_index_with_x_as_derived_datetime_using_index(time_df):
     assert list(plot.dimensions()) == ['index.day', 'A']
 
 
-@pytest.mark.xfail(reason='BUG: hierarchical columns are not auto stacked, see issue 1364')
-def test_hierarchical_columns_auto_stack(rng):
-    arrays = [
-        ['bar', 'bar', 'baz', 'baz', 'foo', 'foo', 'qux', 'qux'],
-        ['one', 'two', 'one', 'two', 'one', 'two', 'one', 'two'],
-    ]
-    tuples = list(zip(*arrays, strict=True))
-    index = pd.MultiIndex.from_tuples(tuples)
-    df = pd.DataFrame(rng.standard_normal((3, 8)), index=['A', 'B', 'C'], columns=index)
-    df.hvplot.scatter()
+@pytest.mark.parametrize(
+    ('levels', 'names', 'row_name', 'x'),
+    [
+        ([['bar', 'baz', 'foo', 'qux'], ['one', 'two']], [None, None], None, None),
+        ([['bar', 'baz'], [1, 2]], ['group', 'number'], 'time', None),
+        ([[1, 2], ['one', 'two']], ['value', 'value'], 'time', 'index'),
+    ],
+)
+def test_hierarchical_columns_auto_stack(rng, levels, names, row_name, x):
+    columns = pd.MultiIndex.from_product(levels, names=names)
+    df = pd.DataFrame(
+        rng.standard_normal((3, len(columns))),
+        index=pd.Index(['A', 'B', 'C'], name=row_name),
+        columns=columns,
+    )
+    plot = df.hvplot.scatter(x=x)
+
+    assert isinstance(plot, NdOverlay)
+    assert set(plot.keys()) == set(columns)
+    for key in columns:
+        np.testing.assert_array_equal(plot[key].dimension_values(0), df.index)
+        np.testing.assert_array_equal(plot[key].dimension_values(1), df[key])
+
+
+def test_sparse_hierarchical_columns_keep_missing_values():
+    columns = pd.MultiIndex.from_arrays([pd.Categorical(['value', 'value', 'other']), [1, 2, 1]])
+    df = pd.DataFrame([[1, np.nan, 3], [np.nan, np.nan, 4]], columns=columns)
+    plot = df.hvplot.scatter()
+
+    assert set(plot.keys()) == set(columns)
+    for key in columns:
+        np.testing.assert_array_equal(plot[key].dimension_values(1), df[key])
+
+
+def test_hierarchical_columns_missing_label():
+    columns = pd.MultiIndex.from_tuples([('a', 1), ('b', np.nan)])
+    df = pd.DataFrame([[1, 2], [3, 4]], columns=columns)
+
+    with pytest.raises(ValueError, match='MultiIndex columns with missing labels'):
+        df.hvplot.scatter()
 
 
 def test_line_infer_dimension_params_from_xarray_attrs(xarr_with_attrs):
