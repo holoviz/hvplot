@@ -82,6 +82,18 @@ def test_fugue_unknown_plot_method(table, fugue_sql, shown):
     assert not shown
 
 
+def test_patch_warns_that_fugue_is_deprecated(fugue_sql):
+    import hvplot.fugue
+
+    with pytest.warns(
+        FutureWarning,
+        match=r'hvplot\.fugue is deprecated.*https://github\.com/holoviz/hvplot/issues/1705',
+    ) as warnings:
+        hvplot.fugue.patch()
+
+    assert warnings[0].filename == __file__
+
+
 def test_patch_without_fugue(fugue_sql, block_import):
     import hvplot.fugue
 

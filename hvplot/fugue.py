@@ -1,11 +1,12 @@
-"""Experimental support for fugue."""
+"""Experimental support for Fugue (deprecated)."""
 
+import warnings
 from typing import Any
 
 import panel as _pn
 
 from . import _module_extensions, hvPlotTabular, post_patch
-from .util import _fugue_ipython
+from .util import _find_stack_level, _fugue_ipython
 
 
 def patch(name='hvplot', extension='bokeh', logo=False):
@@ -18,6 +19,14 @@ def patch(name='hvplot', extension='bokeh', logo=False):
             'Could not add fugue support as it could not be imported. '
             'Please make sure you have installed fugue in your environment.'
         ) from e
+
+    warnings.warn(
+        'hvplot.fugue is deprecated and will be removed in a future version. '
+        'If you rely on this integration, please let us know at '
+        'https://github.com/holoviz/hvplot/issues/1705.',
+        FutureWarning,
+        stacklevel=_find_stack_level(),
+    )
 
     import hvplot.pandas  # noqa: F401
 
