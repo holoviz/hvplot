@@ -3414,13 +3414,26 @@ class HoloViewsConverter:
     def vectorfield(self, x=None, y=None, angle=None, mag=None, data=None):
         """Vector field plot."""
         self._error_if_unavailable('vectorfield')
-        data, x, y, _ = self._process_gridded_args(data, x, y, z=None)
+        data = self.data if data is None else data
+        angle = self.kwds.get('angle')
+        mag = self.kwds.get('mag')
 
+        if not self.gridded_data and hasattr(data, 'columns'):
+            fields = [x or self.x, y or self.y, angle, mag]
+            for i, name in enumerate(('x', 'y', 'angle', 'mag')):
+                if fields[i] is None:
+                    if name not in data.columns:
+                        raise ValueError(
+                            f"VectorField requires the '{name}' column "
+                            f'or an explicit {name}= field.'
+                        )
+                    fields[i] = name
+            x, y, angle, mag = fields
+
+        data, x, y, _ = self._process_gridded_args(data, x, y, z=None)
         if not (x and y):
             x, y = [k for k, v in data.coords.items() if v.size > 1]
 
-        angle = self.kwds.get('angle')
-        mag = self.kwds.get('mag')
         z = [angle, mag, *self.hover_cols]
         redim = self._merge_redim({z[1]: self._dim_ranges['c']})
         params = dict(self._relabel)

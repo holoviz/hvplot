@@ -1391,13 +1391,17 @@ class hvPlotTabular(hvPlotBase):
         ----------
         x : str,
             Field name for x-coordinates of vector origins.
+            Defaults to ``x`` if present in tabular data.
         y : str,
             Field name for y-coordinates of vector origins.
+            Defaults to ``y`` if present in tabular data.
         angle : str,
             Field name containing vector angles in radians. The angle is measured
             counterclockwise from the positive x-axis.
+            Defaults to ``angle`` if present in tabular data.
         mag : str,
             Field name containing vector magnitudes (lengths).
+            Defaults to ``mag`` if present in tabular data.
         **kwds : optional
             Additional keyword arguments documented in :ref:`plot-options`.
             Run ``hvplot.help('vectorfield')`` for the full method documentation.
