@@ -533,7 +533,7 @@ class hvPlotTabular(hvPlotBase):
         y : str, optional
             Field name to draw the y-position from.
         yerr1 : str, optional
-            Field name to draw symmetric / negative errors from.
+            Field name for symmetric or lower error distances (non-negative).
         yerr2 : str, optional
             Field name to draw positive errors from.
         **kwds : optional
