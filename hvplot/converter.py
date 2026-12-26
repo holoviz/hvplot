@@ -2809,7 +2809,11 @@ class HoloViewsConverter:
         else:
             melt = pd.melt
         df = melt(data, var_name=self.group_label, value_name=self.value_label)
-        if list(y) and df[self.value_label].dtype is not data[y[0]].dtype:
+        # Casting is only lossless when all the melted columns share one dtype
+        if (
+            len({data[col].dtype for col in y}) == 1
+            and df[self.value_label].dtype != data[y[0]].dtype
+        ):
             df[self.value_label] = df[self.value_label].astype(data[y[0]].dtype)
         redim = self._merge_redim({self.value_label: ylim})
         return relabel_redim(
@@ -3077,7 +3081,14 @@ class HoloViewsConverter:
             rects = Rectangles(ds, [x, o, x, c])
         else:
             if len(ds):
-                sampling = np.min(np.diff(ds[x])) * width / 2.0
+                values = ds[x]
+                spacing = np.diff(np.unique(values[pd.notnull(values)]))
+                if len(spacing):
+                    step = spacing.min()
+                else:
+                    day = np.timedelta64(1, 'D').astype('timedelta64[ns]')
+                    step = day if values.dtype.kind == 'M' else 1
+                sampling = step * width / 2.0
                 ds = ds.transform(lbound=dim(x) - sampling, ubound=dim(x) + sampling)
             else:
                 ds = ds.transform(lbound=dim(x), ubound=dim(x))

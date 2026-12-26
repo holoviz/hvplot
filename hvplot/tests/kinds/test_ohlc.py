@@ -165,3 +165,25 @@ def test_ohlc_non_index_date_col():
     tooltips = hover_tool.tooltips
     assert len(tooltips) == len(df.columns)
     assert tooltips[0] == ('Date', '@Date{%F %T}')
+
+
+@pytest.mark.parametrize('order', [slice(None), slice(None, None, -1), [0, 0, 1, 2, 3, 4, 5]])
+def test_ohlc_candle_width_from_distinct_sorted_dates(order):
+    dates = pd.bdate_range('2024-01-01', periods=6)
+    df = pd.DataFrame(
+        {'Open': 1.0, 'High': 3.0, 'Low': 0.0, 'Close': 2.0},
+        index=pd.Index(dates, name='Date'),
+    ).iloc[order]
+    rects = df.hvplot.ohlc(y=['Open', 'High', 'Low', 'Close'], bar_width=0.5).Rectangles.I
+    widths = rects.dimension_values('ubound') - rects.dimension_values('lbound')
+    np.testing.assert_array_equal(widths, np.timedelta64(12, 'h'))
+
+
+def test_ohlc_single_row():
+    df = pd.DataFrame(
+        {'Open': [1.0], 'High': [3.0], 'Low': [0.0], 'Close': [2.0]},
+        index=pd.DatetimeIndex(['2024-01-01'], name='Date'),
+    )
+    rects = df.hvplot.ohlc(y=['Open', 'High', 'Low', 'Close'], bar_width=0.5).Rectangles.I
+    widths = rects.dimension_values('ubound') - rects.dimension_values('lbound')
+    np.testing.assert_array_equal(widths, np.timedelta64(12, 'h'))
