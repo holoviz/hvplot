@@ -352,6 +352,10 @@ class HoloViewsConverter:
         (``'top'``, ``'bottom'``, ``'left'``, ``'right'`` (default)) or a
         corner placement (``'top_left'``, ``'top_right'``, ``'bottom_left'``,
         ``'bottom_right'``).
+    legend_color : color or None, default=None
+        Color of the legend swatch for a labeled rasterized layer in a
+        Bokeh overlay. Accepts a CSS color or RGB tuple. Does not change
+        the image colormap or create a legend.
     legend_cols : int or None, default=None
         Number of columns in the legend.
 
@@ -672,6 +676,7 @@ class HoloViewsConverter:
 
     _legend_options = [
         'legend',
+        'legend_color',
         'legend_cols',
         'legend_opts',
     ]
@@ -942,6 +947,7 @@ class HoloViewsConverter:
         autorange=None,
         subcoordinate_y=None,
         backend_opts=None,
+        legend_color=None,
         **kwds,
     ):
         if debug:
@@ -1106,6 +1112,13 @@ class HoloViewsConverter:
                 'The legend option should be a boolean or '
                 f'a valid legend position (i.e. one of {list(self._legend_positions)}).'
             )
+        if legend_color is not None:
+            from bokeh.core.properties import Color
+
+            if not rasterize or self._backend != 'bokeh':
+                raise ValueError('legend_color requires rasterize=True and the Bokeh backend')
+            Color().validate(legend_color)
+        self.legend_color = legend_color
         if legend_cols is not None:
             plot_opts['legend_cols'] = legend_cols
         if legend_opts is not None:
@@ -2262,6 +2275,11 @@ class HoloViewsConverter:
             )
 
         opts = filter_opts(eltype, dict(self._plot_opts, **style), backend='bokeh')
+        if self.legend_color is not None:
+            opts['hooks'] = [
+                *opts.get('hooks', []),
+                partial(_raster_legend_color, color=self.legend_color),
+            ]
         layers = self._apply_layers(processed).opts(eltype, **opts, backend='bokeh')
         layers = _transfer_opts_cur_backend(layers)
         return layers
@@ -3497,3 +3515,21 @@ class HoloViewsConverter:
         """Points plot."""
         self._error_if_unavailable('points')
         return self._geom_plot(x, y, data, kind='points')
+
+
+def _raster_legend_color(plot, element, *, color):
+    # Bokeh images have no legend glyph. Keep the image in its legend item
+    # for click handling. Bokeh skips empty glyphs when drawing the legend,
+    # so use one NaN point that never appears in the data area.
+    if 'legend_swatch' in plot.handles:
+        return
+    renderer = plot.handles['glyph_renderer']
+    for legend in plot.state.legend:
+        for item in legend.items:
+            if renderer in item.renderers:
+                swatch = plot.state.scatter(
+                    [np.nan], [np.nan], marker='square', size=12, color=color
+                )
+                plot.handles['legend_swatch'] = swatch
+                item.renderers.append(swatch)
+                return

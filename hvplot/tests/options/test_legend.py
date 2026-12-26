@@ -1,8 +1,9 @@
+import numpy as np
 import pandas as pd
 import pytest
-from holoviews import Store
+from holoviews import Store, render, renderer
 
-from hvplot.tests._deps import pandas_and_dask
+from hvplot.tests._deps import pandas_and_dask, requires
 
 pytestmark = pytest.mark.usefixtures('hvplot_pandas')
 
@@ -112,3 +113,66 @@ def test_legend_false(df, backend):
 def test_legend_invalid_error(df):
     with pytest.raises(ValueError, match='The legend option should be a boolean'):
         df.hvplot.scatter('x', 'y', by='category', legend='middle')
+
+
+@requires('datashader')
+@pytest.mark.slow
+@pytest.mark.parametrize('dynamic', [True, False])
+def test_legend_color_overlay(df, dynamic):
+    from bokeh.models import Image, Scatter
+
+    opts = {'rasterize': True, 'dynamic': dynamic, 'colorbar': False}
+    a = df.hvplot.scatter('x', 'y', label='A', legend_color='#123456', **opts)
+    b = df.hvplot.scatter('x', 'y', label='B', legend_color=(50, 100, 200), **opts)
+
+    plot = renderer('bokeh').get_plot(a * b)
+    if dynamic:
+        plot.update(())
+        plot.update(())
+    fig = plot.state
+    items = fig.legend[0].items
+    assert len(items) == 2
+    for item, color in zip(items, ['#123456', (50, 100, 200)], strict=True):
+        image, swatch = item.renderers
+        assert isinstance(image.glyph, Image)
+        assert isinstance(swatch.glyph, Scatter)
+        assert swatch.glyph.fill_color == color
+        assert swatch.glyph.marker == 'square'
+        for axis in ['x', 'y']:
+            np.testing.assert_equal(swatch.data_source.data[axis], [np.nan])
+
+
+@requires('datashader')
+@pytest.mark.slow
+def test_legend_color_without_legend(df):
+    plot = df.hvplot.scatter('x', 'y', rasterize=True, legend=False, legend_color='red')
+    fig = render(plot)
+    assert not fig.legend
+    assert len(fig.renderers) == 1
+
+
+def test_legend_color_requires_rasterize(df):
+    with pytest.raises(ValueError, match='legend_color requires'):
+        df.hvplot.scatter('x', 'y', legend_color='red')
+
+
+@requires('datashader')
+def test_legend_color_invalid(df):
+    with pytest.raises(ValueError):
+        df.hvplot.scatter('x', 'y', rasterize=True, legend_color='not-a-color')
+
+
+@requires('datashader')
+@pytest.mark.slow
+def test_legend_color_one_layer(df):
+    a = df.hvplot.line('x', 'y', label='A', rasterize=True, legend_color='red')
+    b = df.hvplot.line('x', 'number', label='B', rasterize=True)
+    fig = render(a * b)
+    assert [len(item.renderers) for item in fig.legend[0].items] == [2, 1]
+
+
+@requires('datashader')
+@pytest.mark.parametrize('backend', ['matplotlib'], indirect=True)
+def test_legend_color_backend(df, backend):
+    with pytest.raises(ValueError, match='Bokeh'):
+        df.hvplot.scatter('x', 'y', rasterize=True, legend_color='red')
