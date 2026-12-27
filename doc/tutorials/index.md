@@ -21,6 +21,13 @@ Get started with hvPlot using this quick tutorial.
 Get started with hvPlot as a Pandas user.
 :::
 
+:::{grid-item-card} {octicon}`repo-template;2.5em;sd-mr-1` Coming From Xarray?
+:link: getting_started_xarray
+:link-type: doc
+
+Get started with hvPlot as an Xarray user.
+:::
+
 :::{grid-item-card} {octicon}`telescope;2.5em;sd-mr-1` Explorer
 :link: explorer
 :link-type: doc
@@ -50,6 +57,7 @@ Explore all the HoloViz tools in this comprehensive tutorial.
 
 Getting Started <getting_started>
 Using hvPlot as a Pandas user <getting_started_pandas>
+Using hvPlot as an Xarray user <getting_started_xarray>
 Explorer <explorer>
 HoloViz Tutorial <https://holoviz.org/tutorial/index.html>
 ```
