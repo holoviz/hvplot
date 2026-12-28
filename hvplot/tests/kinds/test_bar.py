@@ -1,3 +1,4 @@
+import holoviews as hv
 import pandas as pd
 import pytest
 from holoviews import NdLayout, Store
@@ -98,3 +99,18 @@ def test_stacked_multiindex(long_df, hvplot_pandas, backend):
     plot = long_df.set_index(['Project', 'Source']).hvplot.bar(stacked=True)
     assert plot.kdims == ['Project', 'Source']
     assert Store.lookup_options(backend, plot, 'plot').kwargs['stacked'] is True
+
+
+@pytest.mark.parametrize('kind', ['bar', 'barh'])
+@pytest.mark.parametrize('multi_level', [None, True, False])
+def test_multi_level(long_df, hvplot_pandas, backend, kind, multi_level):
+    kwargs = {} if multi_level is None else {'multi_level': multi_level}
+    plot = getattr(long_df.hvplot, kind)(x='Project', y='Downloads', by='Source', **kwargs)
+    assert plot.kdims == ['Project', 'Source']
+    opts = Store.lookup_options(backend, plot, 'plot').kwargs
+
+    if multi_level is None:
+        assert 'multi_level' not in opts
+    else:
+        assert opts['multi_level'] is multi_level
+        assert hv.renderer(backend).get_plot(plot).multi_level is multi_level

@@ -873,6 +873,9 @@ class hvPlotTabular(hvPlotBase):
         stacked : bool, default False
             Whether to stack multiple series on top of each other. When True,
             bars are stacked vertically; when False, bars are grouped side-by-side.
+        multi_level : bool, optional
+            Whether to display multiple categorical axis levels for grouped bars.
+            When False, display only a single level. Defaults to the backend setting.
         color : str or list of str, optional
             Color specification for bars. Can be:
 
@@ -935,6 +938,9 @@ class hvPlotTabular(hvPlotBase):
             columns are used.
         stacked : bool, default False
             If True, creates a stacked horizontal bar plot.
+        multi_level : bool, optional
+            Whether to display multiple categorical axis levels for grouped bars.
+            When False, display only a single level. Defaults to the backend setting.
         **kwds : optional
             Additional keyword arguments are documented in :ref:`plot-options`.
             Run ``hvplot.help('barh')`` for the full method documentation.

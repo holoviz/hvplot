@@ -759,8 +759,8 @@ class HoloViewsConverter:
     # Options specific to a particular plot type
     _kind_options = {
         'area': ['x', 'y', 'y2', 'stacked'],
-        'bar': ['x', 'y', 'stacked'],
-        'barh': ['x', 'y', 'stacked'],
+        'bar': ['x', 'y', 'stacked', 'multi_level'],
+        'barh': ['x', 'y', 'stacked', 'multi_level'],
         'box': ['x', 'y'],
         'errorbars': ['x', 'y', 'yerr1', 'yerr2'],
         'bivariate': ['x', 'y', 'bandwidth', 'cut', 'filled', 'levels'],
@@ -1077,6 +1077,8 @@ class HoloViewsConverter:
         self.stacked = stacked
 
         plot_opts = dict(self._default_plot_opts, **self._process_plot())
+        if self.kind in ('bar', 'barh') and 'multi_level' in kwds:
+            plot_opts['multi_level'] = kwds.pop('multi_level')
         if xlim is not None:
             plot_opts['xlim'] = tuple(xlim)
         if ylim is not None:
