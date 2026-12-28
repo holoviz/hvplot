@@ -1470,3 +1470,120 @@ def test_xarray_interactive_isel_slider_class(interactive_da):
 def test_xarray_interactive_isel_slider_end(interactive_da):
     (slider,) = interactive_da.isel(x=pn.widgets.IntSlider).widgets()
     assert slider.end == 2
+
+
+def test_interactive_overlay_two_dataframes():
+    idx = pd.date_range('2024-01-01', periods=20, freq='D')
+    df1 = pd.DataFrame({'data': np.linspace(0, 100, 20)}, index=idx)
+    df2 = df1.copy()
+    df2['data'] += 10000
+
+    rolling = pn.widgets.IntSlider(value=3, start=1, end=10)
+    plot1 = df1.interactive().rolling(rolling, center=True).mean().hvplot(title='Plot')
+    plot2 = df2.interactive().rolling(rolling, center=True).mean().hvplot(title='Plot')
+
+    pipeline = plot1 * plot2
+    overlay = pipeline.holoviews()[()]
+    curves = list(overlay.values())
+    assert len(curves) == 2
+    y1 = curves[0].dimension_values(1)
+    y2 = curves[1].dimension_values(1)
+    np.testing.assert_allclose(y2, y1 + 10000.0, equal_nan=True)
+
+    rolling.value = 5
+    overlay2 = pipeline.holoviews()[()]
+    curves2 = list(overlay2.values())
+    y1b = curves2[0].dimension_values(1)
+    y2b = curves2[1].dimension_values(1)
+    np.testing.assert_allclose(y2b, y1b + 10000.0, equal_nan=True)
+    assert not np.allclose(y1, y1b, equal_nan=True)
+
+
+def test_interactive_binary_ops_two_dataframes():
+    df1 = pd.DataFrame({'A': [1, 2, 3], 'B': [10, 20, 30]})
+    df2 = pd.DataFrame({'A': [100, 200, 300], 'B': [1000, 2000, 3000]})
+
+    s1 = df1.interactive()
+    s2 = df2.interactive()
+
+    pd.testing.assert_frame_equal((s1 + s2).eval(), df1 + df2)
+    pd.testing.assert_frame_equal((s2 - s1).eval(), df2 - df1)
+    pd.testing.assert_series_equal((s1.A + s2.B).eval(), df1['A'] + df2['B'])
+    pd.testing.assert_frame_equal(s1[s2.A > 150].eval(), df1[df2['A'] > 150])
+
+
+def test_interactive_overlay_two_dataframes_distinct_widgets():
+    df1 = pd.DataFrame({'x': [0, 1, 2, 3], 'y': [1, 2, 3, 4]})
+    df2 = pd.DataFrame({'x': [0, 1, 2, 3], 'y': [10, 20, 30, 40]})
+
+    n1 = pn.widgets.IntSlider(value=2, start=1, end=4)
+    n2 = pn.widgets.IntSlider(value=3, start=1, end=4)
+    pipeline = df1.interactive().head(n1).hvplot(x='x', y='y') * df2.interactive().head(n2).hvplot(
+        x='x', y='y'
+    )
+
+    widgets = list(pipeline.widgets())
+    assert n1 in widgets
+    assert n2 in widgets
+
+    curves = list(pipeline.holoviews()[()].values())
+    assert curves[0].dimension_values('y').tolist() == [1, 2]
+    assert curves[1].dimension_values('y').tolist() == [10, 20, 30]
+
+    n2.value = 4
+    curves2 = list(pipeline.holoviews()[()].values())
+    assert curves2[0].dimension_values('y').tolist() == [1, 2]
+    assert curves2[1].dimension_values('y').tolist() == [10, 20, 30, 40]
+
+
+def test_interactive_overlay_two_bound_functions():
+    def make_df(offset):
+        return pd.DataFrame({'x': [0, 1, 2], 'y': [offset, offset + 1, offset + 2]})
+
+    w1 = pn.widgets.IntSlider(value=0, start=0, end=100)
+    w2 = pn.widgets.IntSlider(value=10, start=0, end=100)
+    p1 = Interactive(bind(make_df, w1)).hvplot(x='x', y='y')
+    p2 = Interactive(bind(make_df, w2)).hvplot(x='x', y='y')
+    pipeline = p1 * p2
+
+    widgets = list(pipeline.widgets())
+    assert w1 in widgets
+    assert w2 in widgets
+
+    curves = list(pipeline.holoviews()[()].values())
+    assert curves[0].dimension_values('y').tolist() == [0, 1, 2]
+    assert curves[1].dimension_values('y').tolist() == [10, 11, 12]
+
+    w2.value = 50
+    curves2 = list(pipeline.holoviews()[()].values())
+    assert curves2[0].dimension_values('y').tolist() == [0, 1, 2]
+    assert curves2[1].dimension_values('y').tolist() == [50, 51, 52]
+
+
+def test_interactive_overlay_three_dataframes():
+    dfs = [pd.DataFrame({'x': [0, 1], 'y': [v, v + 1]}) for v in (0, 10, 20)]
+    p1, p2, p3 = (df.interactive().hvplot(x='x', y='y') for df in dfs)
+
+    left = list((p1 * p2 * p3).holoviews()[()].values())
+    right = list((p1 * (p2 * p3)).holoviews()[()].values())
+    assert [c.dimension_values('y').tolist() for c in left] == [[0, 1], [10, 11], [20, 21]]
+    assert [c.dimension_values('y').tolist() for c in right] == [[0, 1], [10, 11], [20, 21]]
+
+
+def test_interactive_same_dataframe_binary_op_preserved():
+    df = pd.DataFrame({'A': [1, 2, 3], 'B': [10, 20, 30]})
+    dfi = df.interactive()
+    res = dfi['A'] + dfi['B']
+    assert not any(
+        isinstance(arg, hv.util.transform.dim) and type(arg) is not type(dfi._transform)
+        for op in res._transform.ops
+        for arg in op['args']
+    )
+    pd.testing.assert_series_equal(res.eval(), df['A'] + df['B'])
+
+
+def test_interactive_xarray_two_dataarrays():
+    da1 = xr.DataArray([1, 2, 3], dims=['x'], name='a')
+    da2 = xr.DataArray([10, 20, 30], dims=['x'], name='b')
+    result = (da1.interactive() + da2.interactive()).eval()
+    assert result.values.tolist() == [11, 22, 33]

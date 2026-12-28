@@ -125,8 +125,15 @@ def _find_widgets(op):
         # Find widgets introduced as `widget` in an expression
         if isinstance(op_arg, Widget) and op_arg not in widgets:
             widgets.append(op_arg)
-        # TODO: Find how to execute this path?
-        if isinstance(op_arg, hv.dim):
+        if isinstance(op_arg, _BoundInteractiveDim):
+            for p in op_arg._interactive._fn_params:
+                if isinstance(p.owner, Widget) and p.owner not in widgets:
+                    widgets.append(p.owner)
+            for nested_op in op_arg._interactive._transform.ops:
+                for widget in _find_widgets(nested_op):
+                    if widget not in widgets:
+                        widgets.append(widget)
+        elif isinstance(op_arg, hv.dim):
             for nested_op in op_arg.ops:
                 for widget in _find_widgets(nested_op):
                     if widget not in widgets:
@@ -150,6 +157,37 @@ def _find_widgets(op):
                 if widget not in widgets:
                     widgets.append(widget)
     return widgets
+
+
+class _BoundInteractiveDim(hv.util.transform.dim):
+    """Wraps an Interactive operand bound to a different root object."""
+
+    def __init__(self, interactive):
+        super().__init__('*')
+        self._interactive = interactive
+
+    def __repr__(self):
+        return repr(self._interactive._transform)
+
+    def applies(self, dataset, strict=False):
+        return True
+
+    def apply(
+        self,
+        dataset,
+        flat=False,
+        expanded=None,
+        ranges=None,
+        all_values=False,
+        keep_index=False,
+        compute=True,
+        strict=False,
+    ):
+        return self._interactive.eval()
+
+    @property
+    def params(self):
+        return {p.name + str(id(p)): p for p in self._interactive._params}
 
 
 class Interactive:  # noqa: PLW1641
@@ -604,126 +642,133 @@ class Interactive:  # noqa: PLW1641
     def __pos__(self):
         return self._apply_operator(operator.pos)
 
+    def _resolve_operand(self, other):
+        if isinstance(other, Interactive):
+            if other._shared_obj is self._shared_obj:
+                return other._transform
+            return _BoundInteractiveDim(other)
+        return other
+
     # Binary operators
     def __add__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.add, other)
 
     def __and__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.and_, other)
 
     def __eq__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.eq, other)
 
     def __floordiv__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.floordiv, other)
 
     def __ge__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.ge, other)
 
     def __gt__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.gt, other)
 
     def __le__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.le, other)
 
     def __lt__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.lt, other)
 
     def __lshift__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.lshift, other)
 
     def __mod__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.mod, other)
 
     def __mul__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.mul, other)
 
     def __ne__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.ne, other)
 
     def __or__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.or_, other)
 
     def __rshift__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.rshift, other)
 
     def __pow__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.pow, other)
 
     def __sub__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.sub, other)
 
     def __truediv__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.truediv, other)
 
     # Reverse binary operators
     def __radd__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.add, other, reverse=True)
 
     def __rand__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.and_, other, reverse=True)
 
     def __rdiv__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.div, other, reverse=True)
 
     def __rfloordiv__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.floordiv, other, reverse=True)
 
     def __rlshift__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.rlshift, other)
 
     def __rmod__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.mod, other, reverse=True)
 
     def __rmul__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.mul, other, reverse=True)
 
     def __ror__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.or_, other, reverse=True)
 
     def __rpow__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.pow, other, reverse=True)
 
     def __rrshift__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.rrshift, other)
 
     def __rsub__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.sub, other, reverse=True)
 
     def __rtruediv__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.truediv, other, reverse=True)
 
     def __getitem__(self, other):
-        other = other._transform if isinstance(other, Interactive) else other
+        other = self._resolve_operand(other)
         return self._apply_operator(operator.getitem, other)
 
     def _plot(self, *args, **kwargs):
