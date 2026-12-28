@@ -1432,10 +1432,10 @@ class HoloViewsConverter:
         if by is not None and not isinstance(by, list):
             by = [by]
         grid = []
-        if row is not None:
-            grid.append(row)
         if col is not None:
             grid.append(col)
+        if row is not None:
+            grid.append(row)
         streaming = False
         if is_geodataframe(data):
             datatype = 'geopandas' if hasattr(data, 'geom_type') else 'spatialpandas'
