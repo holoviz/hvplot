@@ -86,3 +86,39 @@ def test_reduce_function(hvplot_pandas):
 def test_logz(df, hvplot_pandas, backend):
     plot = df.hvplot.heatmap(x='x', y='y', C='value', logz=True)
     assert Store.lookup_options(backend, plot, 'plot').kwargs['logz'] is True
+
+
+@pytest.mark.parametrize('show_values', [True, False])
+def test_show_values_matplotlib(df, hvplot_pandas, backend, show_values):
+    import holoviews as hv
+    import matplotlib.pyplot as plt
+
+    if backend != 'matplotlib':
+        pytest.skip('show_values is only supported for matplotlib')
+
+    # hvplot's test suite treats param warnings as exceptions, so any warning
+    # about show_values being unrecognized will fail this call.
+    plot = df.hvplot.heatmap(x='x', y='y', C='value', show_values=show_values)
+    assert Store.lookup_options('matplotlib', plot, 'plot').kwargs['show_values'] is show_values
+
+    fig = hv.render(plot, backend='matplotlib')
+    try:
+        ax = fig.axes[0]
+        cell_texts = [t.get_text() for t in ax.texts]
+        if show_values:
+            assert cell_texts
+        else:
+            assert cell_texts == []
+    finally:
+        plt.close(fig)
+
+
+def test_show_values_non_matplotlib_warns(df, hvplot_pandas, backend, monkeypatch):
+    import param
+
+    if backend == 'matplotlib':
+        pytest.skip('Checks non-matplotlib warning')
+
+    monkeypatch.setattr(param.parameterized, 'warnings_as_exceptions', True)
+    with pytest.raises(Exception, match='show_values option is only supported'):
+        df.hvplot.heatmap(x='x', y='y', C='value', show_values=False)

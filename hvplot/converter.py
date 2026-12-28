@@ -768,7 +768,7 @@ class HoloViewsConverter:
         'contourf': ['x', 'y', 'z', 'levels', 'logz'],
         'dataset': ['columns'],
         'density': ['y', 'bw_method', 'ind', 'bandwidth', 'cut', 'filled'],
-        'heatmap': ['x', 'y', 'C', 'reduce_function', 'logz'],
+        'heatmap': ['x', 'y', 'C', 'reduce_function', 'logz', 'show_values'],
         'hexbin': ['x', 'y', 'C', 'reduce_function', 'gridsize', 'logz', 'min_count'],
         'hist': ['y', 'bins', 'bin_range', 'normed', 'cumulative'],
         'image': ['x', 'y', 'z', 'logz'],
@@ -1179,6 +1179,15 @@ class HoloViewsConverter:
 
         if 'logz' in kwds and 'logz' in self._kind_options.get(self.kind, {}):
             plot_opts['logz'] = kwds.pop('logz')
+        if 'show_values' in kwds and 'show_values' in self._kind_options.get(self.kind, {}):
+            show_values = kwds.pop('show_values')
+            if self._backend_compat == 'matplotlib':
+                plot_opts['show_values'] = show_values
+            else:
+                param.main.param.warning(
+                    f'show_values option is only supported for {self.kind} plot '
+                    f'with the matplotlib backend, not {self._backend_compat}.'
+                )
         if invert:
             plot_opts['invert_axes'] = self.kind != 'barh'
         if rot:
