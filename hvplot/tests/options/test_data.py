@@ -350,7 +350,6 @@ def two_cat_df():
     )
 
 
-@pytest.mark.xfail(reason='BUG: row and col are swapped in the grid layout')
 def test_row_and_col_layout(two_cat_df):
     plot = two_cat_df.hvplot.scatter('x', 'y', row='r', col='c')
     grid_plot = hv.renderer('bokeh').get_plot(plot)
