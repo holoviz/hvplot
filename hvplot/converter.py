@@ -1653,6 +1653,7 @@ class HoloViewsConverter:
                     f'found {type(self.data).__name__} type'
                 )
 
+            user_group_label = group_label
             if (
                 hasattr(data, 'columns')
                 and hasattr(data.columns, 'name')
@@ -1664,22 +1665,49 @@ class HoloViewsConverter:
                 group_label = 'Variable'
 
             if (
-                isinstance(data.columns, pd.MultiIndex)
-                and x in (None, 'index')
+                isinstance(data, pd.DataFrame)
+                and isinstance(data.columns, pd.MultiIndex)
+                and data.columns.nlevels >= 2
+                and (x in (None, 'index') or x in data.index.names)
                 and y is None
                 and not by
             ):
-                # Broken, see https://github.com/holoviz/hvplot/issues/1364.
-                # Dask reset_index doesn't accept a level, so this would need to
-                # be adapted for Dask.
+                # Dask reset_index doesn't accept a level, so this is limited
+                # to pandas DataFrames.
                 stack_kwargs = {'future_stack': True} if _PD_GE_2_1_0 else {}
-                self.data = (
-                    data.stack(**stack_kwargs)
-                    .reset_index(1)
-                    .rename(columns={'level_1': group_label})
-                )
-                by = group_label
-                x = 'index'
+                orig_index_nlevels = data.index.nlevels
+                levels_to_stack = list(range(1, data.columns.nlevels))
+                stacked = data.stack(level=levels_to_stack, **stack_kwargs)
+                stacked = _convert_col_names_to_str(stacked)
+
+                used_names = set(stacked.columns) | {
+                    'index' if n is None else str(n) for n in data.index.names
+                }
+                by_cols = []
+                new_index_names = list(stacked.index.names)
+                for i, lvl_idx in enumerate(levels_to_stack):
+                    orig_name = data.columns.names[lvl_idx]
+                    if len(levels_to_stack) == 1 and user_group_label:
+                        desired = str(user_group_label)
+                    elif orig_name is not None and str(orig_name) != '':
+                        desired = str(orig_name)
+                    elif len(levels_to_stack) == 1:
+                        desired = str(group_label)
+                    else:
+                        desired = f'level_{orig_index_nlevels + i}'
+                    col_name = _generate_unique_name(desired, used_names)
+                    used_names.add(col_name)
+                    by_cols.append(col_name)
+                    new_index_names[orig_index_nlevels + i] = col_name
+
+                stacked.index = stacked.index.set_names(new_index_names)
+                reset_levels = list(range(orig_index_nlevels, stacked.index.nlevels))
+                self.data = stacked.reset_index(level=reset_levels)
+                self.source_data = self.data
+                by = by_cols[0] if len(by_cols) == 1 else by_cols
+                top_name = data.columns.names[0]
+                if not user_group_label and top_name is not None and str(top_name) != '':
+                    group_label = str(top_name)
 
             # Determine valid indexes
             if isinstance(self.data, pd.DataFrame):
