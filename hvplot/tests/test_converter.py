@@ -15,6 +15,7 @@ from holoviews.core.dimension import Dimension
 from holoviews.element import Area, Curve, Scatter
 from holoviews.testing import assert_element_equal
 
+from hvplot.converter import HoloViewsConverter
 from hvplot.tests._deps import pandas_and_dask
 
 pytestmark = pytest.mark.usefixtures('hvplot_pandas', 'hvplot_xarray')
@@ -571,3 +572,56 @@ def test_pandas_multiindex_columns_name_collisions():
     )
     bar_custom = df_custom.hvplot.bar(group_label='bar')
     assert [d.name for d in bar_custom.kdims] == ['row_id', 'bar_']
+
+
+def test_pandas_multiindex_columns_auto_stack_guards():
+    cols = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')]
+    )
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols
+    )
+
+    conv_y = HoloViewsConverter(df, x=None, y=[('bar', 'one')], kind='scatter')
+    assert isinstance(conv_y.data.columns, pd.MultiIndex)
+    assert conv_y.by == []
+
+    conv_by = HoloViewsConverter(df, x=None, y=None, by=('bar', 'one'), kind='scatter')
+    assert isinstance(conv_by.data.columns, pd.MultiIndex)
+    assert conv_by.by == [('bar', 'one')]
+
+    conv_x = HoloViewsConverter(df, x=('bar', 'one'), y=None, kind='scatter')
+    assert isinstance(conv_x.data.columns, pd.MultiIndex)
+    assert conv_x.by == []
+
+
+def test_pandas_multiindex_columns_future_stack_pandas3_guard(monkeypatch):
+    import hvplot.converter as converter_mod
+
+    cols = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')]
+    )
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols
+    )
+
+    seen_kwargs = []
+    orig_stack = pd.DataFrame.stack
+    real_needs_future = converter_mod._PD_GE_2_1_0 and not converter_mod._PD_GE_3_0_0
+
+    def spy_stack(self, *args, **kwargs):
+        seen_kwargs.append(dict(kwargs))
+        call_kwargs = dict(kwargs)
+        if real_needs_future and 'future_stack' not in call_kwargs:
+            call_kwargs['future_stack'] = True
+        return orig_stack(self, *args, **call_kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, 'stack', spy_stack)
+    monkeypatch.setattr(converter_mod, '_PD_GE_2_1_0', True)
+    monkeypatch.setattr(converter_mod, '_PD_GE_3_0_0', False)
+    HoloViewsConverter(df, x=None, y=None, kind='scatter')
+
+    monkeypatch.setattr(converter_mod, '_PD_GE_3_0_0', True)
+    HoloViewsConverter(df, x=None, y=None, kind='scatter')
+
+    assert seen_kwargs == [{'level': [1], 'future_stack': True}, {'level': [1]}]
