@@ -15,6 +15,7 @@ from holoviews.core.dimension import Dimension
 from holoviews.element import Area, Curve, Scatter
 from holoviews.testing import assert_element_equal
 
+from hvplot.converter import HoloViewsConverter
 from hvplot.tests._deps import pandas_and_dask
 
 pytestmark = pytest.mark.usefixtures('hvplot_pandas', 'hvplot_xarray')
@@ -321,7 +322,6 @@ def test_time_df_as_index_with_x_as_derived_datetime_using_index(time_df):
     assert list(plot.dimensions()) == ['index.day', 'A']
 
 
-@pytest.mark.xfail(reason='BUG: hierarchical columns are not auto stacked, see issue 1364')
 def test_hierarchical_columns_auto_stack(rng):
     arrays = [
         ['bar', 'bar', 'baz', 'baz', 'foo', 'foo', 'qux', 'qux'],
@@ -330,7 +330,10 @@ def test_hierarchical_columns_auto_stack(rng):
     tuples = list(zip(*arrays, strict=True))
     index = pd.MultiIndex.from_tuples(tuples)
     df = pd.DataFrame(rng.standard_normal((3, 8)), index=['A', 'B', 'C'], columns=index)
-    df.hvplot.scatter()
+    plot = df.hvplot.scatter()
+    assert isinstance(plot, NdOverlay)
+    assert list(plot.keys()) == ['bar', 'baz', 'foo', 'qux']
+    assert plot.kdims == [Dimension('Variable')]
 
 
 def test_line_infer_dimension_params_from_xarray_attrs(xarr_with_attrs):
@@ -382,3 +385,243 @@ def test_dataarray_label_precedence(da_rgb):
 
     plot = da_rgb.sel(band=1).hvplot.image(label='b', value_label='c')
     assert plot.vdims[0].name == 'b'
+
+
+@pytest.mark.parametrize('kind,el', CHART_KINDS)
+def test_pandas_multiindex_columns_charts(kind, el):
+    arrays = [
+        ['bar', 'bar', 'baz', 'baz', 'foo', 'foo', 'qux', 'qux'],
+        ['one', 'two', 'one', 'two', 'one', 'two', 'one', 'two'],
+    ]
+    columns = pd.MultiIndex.from_tuples(list(zip(*arrays, strict=True)))
+    df = pd.DataFrame(
+        np.arange(24, dtype=float).reshape(3, 8), index=['A', 'B', 'C'], columns=columns
+    )
+
+    plot = df.hvplot(kind=kind)
+    assert isinstance(plot, NdOverlay)
+    assert list(plot.keys()) == ['bar', 'baz', 'foo', 'qux']
+    assert plot.kdims == [Dimension('Variable')]
+    assert isinstance(plot['bar'], el)
+    assert plot['bar'].kdims == [Dimension('index')]
+    assert list(plot['bar'].dimension_values(0)) == ['A', 'A', 'B', 'B', 'C', 'C']
+    np.testing.assert_array_equal(
+        plot['bar'].dimension_values(1), [0.0, 1.0, 8.0, 9.0, 16.0, 17.0]
+    )
+
+
+def test_pandas_multiindex_columns_bar():
+    arrays = [
+        ['bar', 'bar', 'baz', 'baz'],
+        ['one', 'two', 'one', 'two'],
+    ]
+    columns = pd.MultiIndex.from_tuples(list(zip(*arrays, strict=True)))
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=pd.Index(['A', 'B', 'C'], name='row_id'),
+        columns=columns,
+    )
+
+    plot = df.hvplot.bar()
+    assert isinstance(plot, hv.Bars)
+    assert [d.name for d in plot.kdims] == ['row_id', 'Variable']
+    assert list(plot.dimension_values('Variable')) == ['one', 'two', 'one', 'two', 'one', 'two']
+    np.testing.assert_array_equal(plot.dimension_values('bar'), [0.0, 1.0, 4.0, 5.0, 8.0, 9.0])
+
+
+def test_pandas_multiindex_columns_named_levels():
+    arrays = [
+        ['bar', 'bar', 'baz', 'baz'],
+        ['one', 'two', 'one', 'two'],
+    ]
+    columns = pd.MultiIndex.from_tuples(list(zip(*arrays, strict=True)), names=['outer', 'inner'])
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=pd.Index(['A', 'B', 'C'], name='row_id'),
+        columns=columns,
+    )
+
+    plot = df.hvplot.bar()
+    assert [d.name for d in plot.kdims] == ['row_id', 'inner']
+
+    scatter = df.hvplot.scatter()
+    assert scatter.kdims == [Dimension('outer')]
+    assert list(scatter.keys()) == ['bar', 'baz']
+
+    custom = df.hvplot.bar(group_label='sub')
+    assert [d.name for d in custom.kdims] == ['row_id', 'sub']
+
+
+def test_pandas_multiindex_columns_row_index_variants():
+    arrays = [
+        ['bar', 'bar', 'baz', 'baz'],
+        ['one', 'two', 'one', 'two'],
+    ]
+    columns = pd.MultiIndex.from_tuples(list(zip(*arrays, strict=True)))
+
+    df_unnamed = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=columns
+    )
+    plot_x_index = df_unnamed.hvplot.scatter(x='index')
+    assert plot_x_index['bar'].kdims == [Dimension('index')]
+
+    df_named = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=pd.Index(['A', 'B', 'C'], name='row_id'),
+        columns=columns,
+    )
+    assert df_named.hvplot.scatter()['bar'].kdims == [Dimension('row_id')]
+    assert df_named.hvplot.scatter(x='row_id')['bar'].kdims == [Dimension('row_id')]
+
+    row_index = pd.MultiIndex.from_tuples([('A', 1), ('A', 2), ('B', 1)], names=['r0', 'r1'])
+    df_multi_idx = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=row_index,
+        columns=columns,
+    )
+    plot_multi = df_multi_idx.hvplot.scatter()
+    assert list(plot_multi.keys()) == ['bar', 'baz']
+    assert plot_multi['bar'].kdims == [Dimension('r0')]
+
+
+def test_pandas_multiindex_columns_three_levels():
+    cols_named = pd.MultiIndex.from_tuples(
+        [('a', 'x', '1'), ('a', 'x', '2'), ('b', 'y', '1'), ('b', 'y', '2')],
+        names=['lvl0', 'lvl1', 'lvl2'],
+    )
+    df_named = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_named
+    )
+    plot_named = df_named.hvplot.scatter()
+    assert list(plot_named.keys()) == ['a', 'b']
+    assert plot_named.kdims == [Dimension('lvl0')]
+
+    cols_unnamed = pd.MultiIndex.from_tuples(
+        [('a', 'x', '1'), ('a', 'x', '2'), ('b', 'y', '1'), ('b', 'y', '2')]
+    )
+    df_unnamed = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_unnamed
+    )
+    plot_unnamed = df_unnamed.hvplot.scatter()
+    assert list(plot_unnamed.keys()) == ['a', 'b']
+    assert plot_unnamed.kdims == [Dimension('Variable')]
+
+
+def test_pandas_multiindex_columns_non_string_and_empty_names():
+    cols_int = pd.MultiIndex.from_tuples(
+        [(0, 'one'), (0, 'two'), (1, 'one'), (1, 'two')], names=[0, 2]
+    )
+    df_int = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=pd.Index(['A', 'B', 'C'], name='row_id'),
+        columns=cols_int,
+    )
+    plot_int = df_int.hvplot.scatter()
+    assert list(plot_int.keys()) == ['0', '1']
+    assert plot_int.kdims == [Dimension('0')]
+    bar_int = df_int.hvplot.bar()
+    assert [d.name for d in bar_int.kdims] == ['row_id', '2']
+
+    cols_empty = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')],
+        names=['', ''],
+    )
+    df_empty = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_empty
+    )
+    plot_empty = df_empty.hvplot.scatter()
+    assert list(plot_empty.keys()) == ['bar', 'baz']
+    assert plot_empty.kdims == [Dimension('Variable')]
+
+
+def test_pandas_multiindex_columns_name_collisions():
+    cols_var = pd.MultiIndex.from_tuples(
+        [('Variable', 'one'), ('Variable', 'two'), ('other', 'one'), ('other', 'two')]
+    )
+    df_var = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_var
+    )
+    plot_var = df_var.hvplot.scatter()
+    assert list(plot_var.keys()) == ['Variable', 'other']
+
+    cols_idx = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')],
+        names=['outer', 'index'],
+    )
+    df_idx = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_idx
+    )
+    plot_idx = df_idx.hvplot.scatter()
+    assert list(plot_idx.keys()) == ['bar', 'baz']
+    assert plot_idx['bar'].kdims == [Dimension('index')]
+
+    cols_dup = pd.MultiIndex.from_tuples(
+        [('bar', 'x', '1'), ('bar', 'x', '2'), ('baz', 'y', '1'), ('baz', 'y', '2')],
+        names=['outer', 'bar', 'bar'],
+    )
+    df_dup = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols_dup
+    )
+    plot_dup = df_dup.hvplot.scatter()
+    assert list(plot_dup.keys()) == ['bar', 'baz']
+
+    df_custom = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4),
+        index=pd.Index(['A', 'B', 'C'], name='row_id'),
+        columns=cols_idx,
+    )
+    bar_custom = df_custom.hvplot.bar(group_label='bar')
+    assert [d.name for d in bar_custom.kdims] == ['row_id', 'bar_']
+
+
+def test_pandas_multiindex_columns_auto_stack_guards():
+    cols = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')]
+    )
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols
+    )
+
+    conv_y = HoloViewsConverter(df, x=None, y=[('bar', 'one')], kind='scatter')
+    assert isinstance(conv_y.data.columns, pd.MultiIndex)
+    assert conv_y.by == []
+
+    conv_by = HoloViewsConverter(df, x=None, y=None, by=('bar', 'one'), kind='scatter')
+    assert isinstance(conv_by.data.columns, pd.MultiIndex)
+    assert conv_by.by == [('bar', 'one')]
+
+    conv_x = HoloViewsConverter(df, x=('bar', 'one'), y=None, kind='scatter')
+    assert isinstance(conv_x.data.columns, pd.MultiIndex)
+    assert conv_x.by == []
+
+
+def test_pandas_multiindex_columns_future_stack_pandas3_guard(monkeypatch):
+    import hvplot.converter as converter_mod
+
+    cols = pd.MultiIndex.from_tuples(
+        [('bar', 'one'), ('bar', 'two'), ('baz', 'one'), ('baz', 'two')]
+    )
+    df = pd.DataFrame(
+        np.arange(12, dtype=float).reshape(3, 4), index=['A', 'B', 'C'], columns=cols
+    )
+
+    seen_kwargs = []
+    orig_stack = pd.DataFrame.stack
+    real_needs_future = converter_mod._PD_GE_2_1_0 and not converter_mod._PD_GE_3_0_0
+
+    def spy_stack(self, *args, **kwargs):
+        seen_kwargs.append(dict(kwargs))
+        call_kwargs = dict(kwargs)
+        if real_needs_future and 'future_stack' not in call_kwargs:
+            call_kwargs['future_stack'] = True
+        return orig_stack(self, *args, **call_kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, 'stack', spy_stack)
+    monkeypatch.setattr(converter_mod, '_PD_GE_2_1_0', True)
+    monkeypatch.setattr(converter_mod, '_PD_GE_3_0_0', False)
+    HoloViewsConverter(df, x=None, y=None, kind='scatter')
+
+    monkeypatch.setattr(converter_mod, '_PD_GE_3_0_0', True)
+    HoloViewsConverter(df, x=None, y=None, kind='scatter')
+
+    assert seen_kwargs == [{'level': [1], 'future_stack': True}, {'level': [1]}]
