@@ -57,6 +57,7 @@ from .util import (
     _HV_GE_1_21_0,
     _HV_VERSION,
     _PD_GE_2_1_0,
+    _PD_GE_3_0_0,
     _convert_col_names_to_str,
     _convert_latlon_to_mercator,
     _convert_limit_to_mercator,
@@ -1674,7 +1675,7 @@ class HoloViewsConverter:
             ):
                 # Dask reset_index doesn't accept a level, so this is limited
                 # to pandas DataFrames.
-                stack_kwargs = {'future_stack': True} if _PD_GE_2_1_0 else {}
+                stack_kwargs = {'future_stack': True} if _PD_GE_2_1_0 and not _PD_GE_3_0_0 else {}
                 orig_index_nlevels = data.index.nlevels
                 levels_to_stack = list(range(1, data.columns.nlevels))
                 stacked = data.stack(level=levels_to_stack, **stack_kwargs)
