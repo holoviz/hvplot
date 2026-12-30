@@ -21,6 +21,13 @@ def test_y(df, tabular_lib):
     np.testing.assert_array_equal(plot.dimension_values('v_count'), [3, 3])
 
 
+@pytest.mark.parametrize('bins', [np.int32(2), np.int64(2)])
+def test_numpy_integer_bins(df, hvplot_pandas, bins):
+    plot = df.hvplot.hist(y='v', bins=bins)
+    np.testing.assert_array_equal(plot.edges, [0, 2, 4])
+    np.testing.assert_array_equal(plot.dimension_values('v_count'), [3, 3])
+
+
 def test_y_list(df, hvplot_pandas):
     plot = df.hvplot.hist(y=['v', 'w'])
     assert list(plot.keys()) == ['v', 'w']

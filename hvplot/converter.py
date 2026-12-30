@@ -4,6 +4,7 @@ import difflib
 import sys
 import warnings
 from functools import partial
+from numbers import Integral
 
 import colorcet as cc
 import holoviews as hv
@@ -2862,8 +2863,8 @@ class HoloViewsConverter:
         }
         if 'bins' in self.kwds:
             bins = self.kwds['bins']
-            if isinstance(bins, int):
-                hist_opts['num_bins'] = bins
+            if isinstance(bins, Integral):
+                hist_opts['num_bins'] = int(bins)
             else:
                 hist_opts['bins'] = bins
 
