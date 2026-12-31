@@ -76,6 +76,11 @@ def test_bins(df, hvplot_pandas):
     np.testing.assert_array_equal(plot.edges, [0, 1, 2, 3, 4])
 
 
+def test_bins_numpy_int(df, hvplot_pandas):
+    plot = df.hvplot.hist(y='v', bins=np.int64(4))
+    np.testing.assert_array_equal(plot.edges, [0, 1, 2, 3, 4])
+
+
 def test_bins_edges(df, hvplot_pandas):
     plot = df.hvplot.hist(y='v', bins=[0, 1, 4])
     np.testing.assert_array_equal(plot.edges, [0, 1, 4])
