@@ -2862,8 +2862,8 @@ class HoloViewsConverter:
         }
         if 'bins' in self.kwds:
             bins = self.kwds['bins']
-            if isinstance(bins, int):
-                hist_opts['num_bins'] = bins
+            if isinstance(bins, (int, np.integer)) and not isinstance(bins, bool):
+                hist_opts['num_bins'] = int(bins)
             else:
                 hist_opts['bins'] = bins
 
